@@ -30,7 +30,7 @@ service cloud.firestore {
     // rules accept a photo only for a listed key. `get` is open, `list` is not. Written by the Exports screen (admins).
     match /meets/{meetId}/sheetLists/{sessionId} {
       allow get: if true;
-      allow list: if isAdmin();
+      allow list: if isStaff(meetId);
       allow write: if isAdmin();
     }
 
@@ -39,7 +39,7 @@ service cloud.firestore {
     // the Exports screen and deleted by Unpublish. The Session details email links to it. `get` is open, `list` is not.
     match /meets/{meetId}/publicSheets/{sessionId} {
       allow get: if true;
-      allow list: if isAdmin();
+      allow list: if isStaff(meetId);
       allow write: if isAdmin();
     }
 
@@ -103,6 +103,109 @@ service cloud.firestore {
     match /clubOrders/{token}/levels/{levelKey} {
       allow read: if isAdmin() || exists(linkPath(token));
       allow write: if isAdmin();
+    }
+
+    // --- Score inquiries (the scorecard photo app, scorecards.unitedclubgymnastics.org) ---------------------------------------
+    // Staff are admins, or phones and tablets unlocked with the meet's Staff QR: scanning it makes
+    // meets/{meetId}/staffDevices/{uid} for the device's (anonymous) account, accepted only with the meet's current code from
+    // meets/{meetId}/private/staff (admins only, by the catch-all). A new code deletes every staffDevices document.
+    // The device check comes first: an anonymous account has no email for isAdmin() to read.
+    function isStaff(meetId) {
+      return request.auth != null
+        && (exists(/databases/$(database)/documents/meets/$(meetId)/staffDevices/$(request.auth.uid)) || isAdmin());
+    }
+
+    function staffCode(meetId) {
+      return get(/databases/$(database)/documents/meets/$(meetId)/private/staff).data.code;
+    }
+
+    match /meets/{meetId}/staffDevices/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'name', 'at'])
+        && request.resource.data.code is string
+        && request.resource.data.code == staffCode(meetId)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && request.resource.data.at == request.time;
+      allow list, delete: if isAdmin();
+    }
+
+    function formPath(meetId, number) {
+      return /databases/$(database)/documents/meets/$(meetId)/inquiryForms/$(number);
+    }
+
+    // inquiryForms/{0001…9999}: { discipline, key, printedAt }, saved when an admin prints the forms. `key` is the athlete stub's
+    // video-upload secret. Staff open a form by its number; only admins list or write (the catch-all).
+    match /meets/{meetId}/inquiryForms/{number} {
+      allow get: if isStaff(meetId);
+    }
+
+    function str(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function timeOrNull(v) {
+      return v == null || v is timestamp;
+    }
+
+    function validInquiry(meetId, number) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['number', 'discipline', 'status', 'athlete', 'club', 'sessionId', 'sessionTitle', 'event', 'squad',
+          'categories', 'byHand', 'checkedInAt', 'checkedInBy', 'judgeDoneAt', 'judgeDoneBy', 'outcome', 'oldScore', 'newScore',
+          'closedAt', 'closedBy', 'videosSeenAt', 'updatedAt'])
+        && d.number == number
+        && d.discipline == get(formPath(meetId, number)).data.discipline
+        && d.status in ['judge', 'scoring', 'done']
+        && str(d.athlete, 120) && d.athlete.size() > 0
+        && str(d.club, 120) && str(d.sessionId, 200) && str(d.sessionTitle, 200)
+        && str(d.event, 20) && str(d.squad, 120)
+        && d.categories is list && d.categories.size() <= 10
+        && d.byHand is bool
+        && d.checkedInAt is timestamp && str(d.checkedInBy, 120)
+        && timeOrNull(d.judgeDoneAt) && str(d.judgeDoneBy, 120)
+        && d.outcome in ['', 'changed', 'nochange']
+        && str(d.oldScore, 20) && str(d.newScore, 20)
+        && timeOrNull(d.closedAt) && str(d.closedBy, 120)
+        && timeOrNull(d.videosSeenAt)
+        && d.updatedAt == request.time;
+    }
+
+    // inquiries/{number}: the inquiry checked in from printed form {number} — athlete, sheet, categories, status
+    // (judge → scoring → done) and outcome. Staff read and write; the number and discipline never change; only admins delete.
+    match /meets/{meetId}/inquiries/{number} {
+      allow read: if isStaff(meetId);
+      allow create: if isStaff(meetId)
+        && validInquiry(meetId, number)
+        && request.resource.data.status == 'judge'
+        && request.resource.data.checkedInAt == request.time;
+      allow update: if isStaff(meetId)
+        && validInquiry(meetId, number)
+        && request.resource.data.checkedInAt == resource.data.checkedInAt;
+      allow delete: if isAdmin();
+    }
+
+    // inquiryVideos/{auto id}: { number, key, path, name, size, at }, written after a video upload from the athlete stub. Anyone
+    // signed in who holds the stub (its key matches the printed form's) may add one, for a file in that stub's own folder;
+    // staff read; only admins change or delete.
+    match /meets/{meetId}/inquiryVideos/{id} {
+      allow read: if isStaff(meetId);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['number', 'key', 'path', 'name', 'size', 'at'])
+        && request.resource.data.number is string
+        && request.resource.data.number.matches('[0-9]{4}')
+        && request.resource.data.key == get(formPath(meetId, request.resource.data.number)).data.key
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 400
+        && request.resource.data.path.split('/').size() == 6
+        && request.resource.data.path.split('/')[0] == 'inquiries'
+        && request.resource.data.path.split('/')[1] == meetId
+        && request.resource.data.path.split('/')[2] == request.resource.data.number
+        && request.resource.data.path.split('/')[3] == 'videos'
+        && request.resource.data.path.split('/')[4] == request.resource.data.key
+        && str(request.resource.data.name, 120)
+        && request.resource.data.size is int && request.resource.data.size > 0
+        && request.resource.data.at == request.time;
     }
 
     // meets/** (athletes, clubs, sessions, squads, synchroSessions, emailLog, emailSettings) and everything

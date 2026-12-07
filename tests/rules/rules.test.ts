@@ -628,3 +628,126 @@ describe('public sheets (Publish sheets)', () => {
     await assertFails(getDoc(doc(publicDb(), m(M1, 'emailSettings/main'))));
   });
 });
+
+// --- score inquiries (scorecard photo app) ---------------------------------------------------------------------------
+
+describe('score inquiries', () => {
+  const CODE = 'abcdefghjkmn';
+  const N = '0142';
+  const KEY = 'k3y456';
+  const anonDb = (uid = 'phone-1') => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const staffDb = () => anonDb('staff-1');
+  const inquiry = (over: Record<string, unknown> = {}) => ({
+    number: N, discipline: 'WAG', status: 'judge', athlete: 'Ann Example', club: 'Club A', sessionId: 's1-green', sessionTitle: 'Session 1 – Green',
+    event: 'UB', squad: 'A', categories: ['Start Value'], byHand: false, checkedInAt: serverTimestamp(), checkedInBy: 'Sam',
+    judgeDoneAt: null, judgeDoneBy: '', outcome: '', oldScore: '', newScore: '', closedAt: null, closedBy: '', videosSeenAt: null,
+    updatedAt: serverTimestamp(), ...over,
+  });
+  const videoRec = (over: Record<string, unknown> = {}) => ({
+    number: N, key: KEY, path: `inquiries/${M1}/${N}/videos/${KEY}/20261024T153012Z-abc123.mp4`, name: 'IMG_0001.MOV', size: 1234, at: serverTimestamp(), ...over,
+  });
+
+  beforeEach(async () => {
+    await seed();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, m(M1, 'private/staff')), { code: CODE });
+      await setDoc(doc(db, m(M2, 'private/staff')), { code: 'zzzzzzzzzzzz' });
+      await setDoc(doc(db, m(M1, 'staffDevices/staff-1')), { code: CODE, name: 'Sam', at: Timestamp.now() });
+      await setDoc(doc(db, m(M1, `inquiryForms/${N}`)), { discipline: 'WAG', key: KEY, printedAt: Timestamp.now() });
+      await setDoc(doc(db, m(M1, 'inquiryForms/0500')), { discipline: 'MAG', key: 'mmmmmm', printedAt: Timestamp.now() });
+      await setDoc(doc(db, m(M1, 'sheetLists/s1-green')), { keys: ['UB/A/1'] });
+      await setDoc(doc(db, m(M1, 'publicSheets/s1-green')), { v: 1, title: 'x', input: '{}' });
+    });
+  });
+
+  test('a phone unlocks as staff only with the meet’s current code, for itself', async () => {
+    const dev = (code: string, over: Record<string, unknown> = {}) => ({ code, name: 'Pat — WAG Rep', at: serverTimestamp(), ...over });
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'staffDevices/phone-1')), dev('wrongwrongwr')));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'staffDevices/phone-1')), dev('zzzzzzzzzzzz')));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'staffDevices/someone-else')), dev(CODE)));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'staffDevices/phone-1')), dev(CODE, { admin: true })));
+    await assertFails(setDoc(doc(publicDb(), m(M1, 'staffDevices/phone-1')), dev(CODE)));
+    await assertSucceeds(setDoc(doc(anonDb(), m(M1, 'staffDevices/phone-1')), dev(CODE)));
+    await assertSucceeds(getDoc(doc(anonDb(), m(M1, 'staffDevices/phone-1'))));
+    await assertFails(getDoc(doc(anonDb(), m(M1, 'staffDevices/staff-1'))));
+    await assertFails(getDocs(collection(staffDb(), m(M1, 'staffDevices'))));
+    await assertFails(getDoc(doc(staffDb(), m(M1, 'private/staff'))));
+    await assertSucceeds(getDocs(collection(domainAdminDb(), m(M1, 'staffDevices'))));
+    await assertSucceeds(deleteDoc(doc(domainAdminDb(), m(M1, 'staffDevices/staff-1'))));
+  });
+
+  test('staff open printed forms; nobody else does, and only admins list or write them', async () => {
+    await assertSucceeds(getDoc(doc(staffDb(), m(M1, `inquiryForms/${N}`))));
+    await assertSucceeds(getDoc(doc(listedAdminDb(), m(M1, `inquiryForms/${N}`))));
+    await assertFails(getDoc(doc(anonDb(), m(M1, `inquiryForms/${N}`))));
+    await assertFails(getDoc(doc(staffDb(), m(M2, `inquiryForms/${N}`))));
+    await assertFails(getDocs(collection(staffDb(), m(M1, 'inquiryForms'))));
+    await assertFails(setDoc(doc(staffDb(), m(M1, 'inquiryForms/0999')), { discipline: 'WAG', key: 'aaaaaa' }));
+    await assertSucceeds(setDoc(doc(domainAdminDb(), m(M1, 'inquiryForms/0999')), { discipline: 'WAG', key: 'aaaaaa' }));
+  });
+
+  test('staff list the meet’s sheet lists and published sheets (athlete search); others still cannot', async () => {
+    await assertSucceeds(getDocs(collection(staffDb(), m(M1, 'sheetLists'))));
+    await assertSucceeds(getDocs(collection(staffDb(), m(M1, 'publicSheets'))));
+    await assertFails(getDocs(collection(anonDb(), m(M1, 'publicSheets'))));
+    await assertFails(getDocs(collection(staffDb(), m(M2, 'publicSheets'))));
+    await assertFails(getDocs(collection(outsiderDb(), m(M1, 'sheetLists'))));
+  });
+
+  test('staff check an inquiry in for a printed number, in its own discipline', async () => {
+    await assertSucceeds(setDoc(doc(staffDb(), m(M1, `inquiries/${N}`)), inquiry()));
+    await assertFails(setDoc(doc(staffDb(), m(M1, 'inquiries/0500')), inquiry({ number: '0500' })));
+    await assertFails(setDoc(doc(staffDb(), m(M1, 'inquiries/0777')), inquiry({ number: '0777' })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, `inquiries/${N}`)), inquiry()));
+    await assertFails(setDoc(doc(staffDb(), m(M2, `inquiries/${N}`)), inquiry()));
+  });
+
+  test('a check-in must be well formed and start with the judge', async () => {
+    const ref = doc(staffDb(), m(M1, `inquiries/${N}`));
+    await assertFails(setDoc(ref, inquiry({ status: 'done' })));
+    await assertFails(setDoc(ref, inquiry({ number: '0143' })));
+    await assertFails(setDoc(ref, inquiry({ athlete: '' })));
+    await assertFails(setDoc(ref, inquiry({ extra: 'x' })));
+    await assertFails(setDoc(ref, inquiry({ updatedAt: past() })));
+    await assertFails(setDoc(ref, inquiry({ categories: 'Start Value' })));
+    await assertFails(setDoc(ref, inquiry({ outcome: 'maybe' })));
+  });
+
+  test('staff move it along (judge → scoring → done); number, discipline and check-in time never change', async () => {
+    await assertSucceeds(setDoc(doc(staffDb(), m(M1, `inquiries/${N}`)), inquiry()));
+    const ref = doc(staffDb(), m(M1, `inquiries/${N}`));
+    await assertSucceeds(updateDoc(ref, { status: 'scoring', judgeDoneAt: serverTimestamp(), judgeDoneBy: 'Judge', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { status: 'done', outcome: 'changed', oldScore: '9.100', newScore: '9.300', closedAt: serverTimestamp(), closedBy: 'Scoring', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { videosSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { status: 'judge' }));
+    await assertFails(updateDoc(ref, { discipline: 'MAG', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { checkedInAt: past(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { status: 'lost', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(anonDb(), m(M1, `inquiries/${N}`)), { status: 'judge', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(ref));
+    await assertSucceeds(deleteDoc(doc(domainAdminDb(), m(M1, `inquiries/${N}`))));
+  });
+
+  test('staff read and query inquiries; outsiders and the athlete’s phone cannot', async () => {
+    await assertSucceeds(setDoc(doc(staffDb(), m(M1, `inquiries/${N}`)), inquiry()));
+    await assertSucceeds(getDocs(query(collection(staffDb(), m(M1, 'inquiries')), orderBy('updatedAt'))));
+    await assertSucceeds(getDoc(doc(staffDb(), m(M1, `inquiries/${N}`))));
+    await assertFails(getDoc(doc(anonDb(), m(M1, `inquiries/${N}`))));
+    await assertFails(getDocs(collection(outsiderDb(), m(M1, 'inquiries'))));
+    await assertFails(getDocs(collection(staffDb(), m(M2, 'inquiries'))));
+  });
+
+  test('a phone holding the stub records a video in that stub’s folder; staff read the records', async () => {
+    await assertSucceeds(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v1')), videoRec()));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v2')), videoRec({ key: 'zzzzzz', path: `inquiries/${M1}/${N}/videos/zzzzzz/x.mp4` })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v3')), videoRec({ path: `inquiries/${M1}/0500/videos/${KEY}/x.mp4` })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v4')), videoRec({ path: `inquiries/${M2}/${N}/videos/${KEY}/x.mp4` })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v5')), videoRec({ number: '0777' })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v6')), videoRec({ extra: true })));
+    await assertFails(setDoc(doc(publicDb(), m(M1, 'inquiryVideos/v7')), videoRec()));
+    await assertFails(getDoc(doc(anonDb(), m(M1, 'inquiryVideos/v1'))));
+    await assertFails(updateDoc(doc(anonDb(), m(M1, 'inquiryVideos/v1')), { name: 'x' }));
+    await assertSucceeds(getDocs(collection(staffDb(), m(M1, 'inquiryVideos'))));
+  });
+});
