@@ -153,7 +153,8 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['number', 'discipline', 'status', 'athlete', 'club', 'sessionId', 'sessionTitle', 'event', 'squad',
           'categories', 'byHand', 'checkedInAt', 'checkedInBy', 'judgeDoneAt', 'judgeDoneBy', 'outcome', 'oldScore', 'newScore',
-          'closedAt', 'closedBy', 'videosSeenAt', 'updatedAt'])
+          'closedAt', 'closedBy', 'videosSeenAt', 'email', 'resultNote', 'emailTo', 'emailRequestedAt', 'emailStatus', 'emailStatusFor',
+          'emailError', 'updatedAt'])
         && d.number == number
         && d.discipline == get(formPath(meetId, number)).data.discipline
         && d.status in ['judge', 'scoring', 'done']
@@ -168,7 +169,19 @@ service cloud.firestore {
         && str(d.oldScore, 20) && str(d.newScore, 20)
         && timeOrNull(d.closedAt) && str(d.closedBy, 120)
         && timeOrNull(d.videosSeenAt)
+        && str(d.get('email', ''), 254) && str(d.get('resultNote', ''), 2000) && str(d.get('emailTo', ''), 254)
+        && (d.get('emailRequestedAt', null) == null || d.emailRequestedAt == request.time
+            || (resource != null && d.emailRequestedAt == resource.data.get('emailRequestedAt', null)))
         && d.updatedAt == request.time;
+    }
+
+    // The result email (scorecards functions/emailInquiryResult): staff ask for it by setting emailRequestedAt to the
+    // request time; only the server (admin SDK, past these rules) writes how it went.
+    function emailStatusUnchanged() {
+      let d = request.resource.data;
+      return d.get('emailStatus', null) == resource.data.get('emailStatus', null)
+        && d.get('emailStatusFor', null) == resource.data.get('emailStatusFor', null)
+        && d.get('emailError', null) == resource.data.get('emailError', null);
     }
 
     // inquiries/{number}: the inquiry checked in from printed form {number} — athlete, sheet, categories, status
@@ -178,12 +191,30 @@ service cloud.firestore {
       allow create: if isStaff(meetId)
         && validInquiry(meetId, number)
         && request.resource.data.status == 'judge'
-        && request.resource.data.checkedInAt == request.time;
+        && request.resource.data.checkedInAt == request.time
+        && !request.resource.data.keys().hasAny(['emailRequestedAt', 'emailStatus', 'emailStatusFor', 'emailError']);
       allow update: if isStaff(meetId)
         && validInquiry(meetId, number)
-        && request.resource.data.checkedInAt == resource.data.checkedInAt;
+        && request.resource.data.checkedInAt == resource.data.checkedInAt
+        && emailStatusUnchanged();
       allow delete: if isAdmin();
     }
+
+    // inquiryContacts/{number}: { number, key, email, at }, where the athlete wants the result emailed, typed on the stub page.
+    // Anyone signed in who holds the stub may set it; only staff read it (the athlete's phone never reads it back).
+    match /meets/{meetId}/inquiryContacts/{number} {
+      allow read: if isStaff(meetId);
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['number', 'key', 'email', 'at'])
+        && request.resource.data.number == number
+        && request.resource.data.key is string
+        && request.resource.data.key == get(formPath(meetId, number)).data.key
+        && str(request.resource.data.email, 254)
+        && request.resource.data.email.matches('[^ @,;<>()"]+@[^ @,;<>()"]+[.][a-z]{2,}')
+        && request.resource.data.at == request.time;
+    }
+
+    // inquiryMail/{number}-{millis}: the server's log of result emails (admins read, by the catch-all).
 
     // inquiryVideos/{auto id}: { number, key, path, name, size, at }, written after a video upload from the athlete stub. Anyone
     // signed in who holds the stub (its key matches the printed form's) may add one, for a file in that stub's own folder;
