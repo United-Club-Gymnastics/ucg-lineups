@@ -738,6 +738,45 @@ describe('score inquiries', () => {
     await assertFails(getDocs(collection(staffDb(), m(M2, 'inquiries'))));
   });
 
+  test('the result email: staff close with an address and summary, ask by the request time, and never write its status', async () => {
+    const ref = doc(staffDb(), m(M1, `inquiries/${N}`));
+    await assertSucceeds(setDoc(ref, inquiry({ email: 'pat@example.org' })));
+    await assertFails(setDoc(doc(staffDb(), m(M1, `inquiries/${N}`)), inquiry({ emailStatus: 'sent' })));
+    await assertFails(updateDoc(ref, { email: 'x'.repeat(255), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, {
+      status: 'done', outcome: 'nochange', resultNote: 'Start value confirmed.', emailTo: 'pat@example.org', emailRequestedAt: serverTimestamp(),
+      closedAt: serverTimestamp(), closedBy: 'Scoring', updatedAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(ref, { emailRequestedAt: past(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { resultNote: 'x'.repeat(2001), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { emailStatus: 'sent', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { emailError: '', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { videosSeenAt: serverTimestamp(), updatedAt: serverTimestamp() })); // keeps emailRequestedAt as it was
+    // The server reports; staff edits after that leave its report alone.
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), m(M1, `inquiries/${N}`)), { emailStatus: 'sent', emailStatusFor: Timestamp.now(), emailError: '' }));
+    await assertSucceeds(updateDoc(ref, { emailTo: 'pat@example.org', emailRequestedAt: serverTimestamp(), updatedAt: serverTimestamp() })); // Send again
+    await assertFails(updateDoc(ref, { emailStatus: 'failed', updatedAt: serverTimestamp() }));
+    await assertFails(getDocs(collection(staffDb(), m(M1, 'inquiryMail'))));
+  });
+
+  test('a phone holding the stub leaves an email for the result; only staff read it', async () => {
+    const rec = (over: Record<string, unknown> = {}) => ({ number: N, key: KEY, email: 'pat@example.org', at: serverTimestamp(), ...over });
+    const ref = doc(anonDb(), m(M1, `inquiryContacts/${N}`));
+    await assertSucceeds(setDoc(ref, rec()));
+    await assertSucceeds(setDoc(ref, rec({ email: 'pat.new@example.org' })));
+    await assertFails(setDoc(ref, rec({ key: 'zzzzzz' })));
+    await assertFails(setDoc(ref, rec({ number: '0143' })));
+    await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryContacts/0777')), rec({ number: '0777' })));
+    await assertFails(setDoc(ref, rec({ email: 'not an email' })));
+    await assertFails(setDoc(ref, rec({ email: 'a@b.org, c@d.org' })));
+    await assertFails(setDoc(ref, rec({ extra: 1 })));
+    await assertFails(setDoc(ref, rec({ at: past() })));
+    await assertFails(setDoc(doc(publicDb(), m(M1, `inquiryContacts/${N}`)), rec()));
+    await assertFails(getDoc(ref));
+    await assertSucceeds(getDoc(doc(staffDb(), m(M1, `inquiryContacts/${N}`))));
+    await assertFails(getDoc(doc(staffDb(), m(M2, `inquiryContacts/${N}`))));
+  });
+
   test('a phone holding the stub records a video in that stub’s folder; staff read the records', async () => {
     await assertSucceeds(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v1')), videoRec()));
     await assertFails(setDoc(doc(anonDb(), m(M1, 'inquiryVideos/v2')), videoRec({ key: 'zzzzzz', path: `inquiries/${M1}/${N}/videos/zzzzzz/x.mp4` })));
