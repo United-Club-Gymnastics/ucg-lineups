@@ -45,10 +45,10 @@ describe('admin shell', () => {
     currentUser = { email: 'julia@unitedclubgymnastics.org', emailVerified: true };
     const { container } = render(<AdminLanding />);
     expect(await screen.findByRole('button', { name: 'Artistic Squads' })).toBeInTheDocument();
-    // Tabs run Artistic Squads, T&T Squads, Exports, Clubs & Emails, Import; the admin lands on Artistic Squads.
+    // Tabs run Import, Session assignments, Artistic Squads, T&T Squads, Clubs & Emails, Exports; the admin lands on Import (Julia 2026-12-13).
     expect(screen.getAllByRole('button').map((b) => b.textContent).filter((x) => ['Artistic Squads', 'T&T Squads', 'Exports', 'Clubs & Emails', 'Import'].includes(x ?? '')))
       .toEqual(['Import', 'Artistic Squads', 'T&T Squads', 'Clubs & Emails', 'Exports']);
-    expect(screen.getByRole('button', { name: 'Artistic Squads' })).toHaveClass('active');
+    expect(screen.getByRole('button', { name: 'Import' })).toHaveClass('active');
     await userEvent.click(screen.getByRole('button', { name: 'Import' }));
     const buf = await makeWorkbook({
       Sheet: [ATH_HEADERS, athRow({ bib: '1', first: 'Ada', last: 'Test', level: 'Platinum', short: 'XP', type: 'WAG', club: 'Alpha Gymnastics', session: 'Session 1 - Orange' })],

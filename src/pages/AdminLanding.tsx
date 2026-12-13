@@ -21,7 +21,7 @@ import './admin.css';
 type Tab = 'import' | 'clubs' | 'squads' | 'tnt' | 'exports' | 'sa';
 
 const TABS: { id: Tab; label: string }[] = [
-  // Order per Julia 2026-12-13 (names 2026-10-18); the admin still lands on Artistic Squads.
+  // Order per Julia 2026-12-13 (names 2026-10-18); the admin lands on Import (2026-12-13).
   { id: 'import', label: 'Import' },
   { id: 'sa', label: 'Session assignments' },
   { id: 'squads', label: 'Artistic Squads' },
@@ -37,7 +37,7 @@ const upgradeApi = {
 
 export default function AdminLanding() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [tab, setTab] = useState<Tab>('squads');
+  const [tab, setTab] = useState<Tab>('import');
   const [error, setError] = useState('');
   const [meets, setMeets] = useState<MeetInfo[] | null>(null);
   const [meetsError, setMeetsError] = useState('');
