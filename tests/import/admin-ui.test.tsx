@@ -47,7 +47,7 @@ describe('admin shell', () => {
     expect(await screen.findByRole('button', { name: 'Artistic Squads' })).toBeInTheDocument();
     // Tabs run Artistic Squads, T&T Squads, Exports, Clubs & Emails, Import; the admin lands on Artistic Squads.
     expect(screen.getAllByRole('button').map((b) => b.textContent).filter((x) => ['Artistic Squads', 'T&T Squads', 'Exports', 'Clubs & Emails', 'Import'].includes(x ?? '')))
-      .toEqual(['Artistic Squads', 'T&T Squads', 'Exports', 'Clubs & Emails', 'Import']);
+      .toEqual(['Import', 'Artistic Squads', 'T&T Squads', 'Clubs & Emails', 'Exports']);
     expect(screen.getByRole('button', { name: 'Artistic Squads' })).toHaveClass('active');
     await userEvent.click(screen.getByRole('button', { name: 'Import' }));
     const buf = await makeWorkbook({

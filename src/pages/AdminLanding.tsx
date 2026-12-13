@@ -21,13 +21,13 @@ import './admin.css';
 type Tab = 'import' | 'clubs' | 'squads' | 'tnt' | 'exports' | 'sa';
 
 const TABS: { id: Tab; label: string }[] = [
-  // Order and names per Julia 2026-10-18; the admin lands on Artistic Squads.
+  // Order per Julia 2026-12-13 (names 2026-10-18); the admin still lands on Artistic Squads.
+  { id: 'import', label: 'Import' },
+  { id: 'sa', label: 'Session assignments' },
   { id: 'squads', label: 'Artistic Squads' },
   { id: 'tnt', label: 'T&T Squads' },
-  { id: 'exports', label: 'Exports' },
-  { id: 'sa', label: 'Session assignments' },
   { id: 'clubs', label: 'Clubs & Emails' },
-  { id: 'import', label: 'Import' },
+  { id: 'exports', label: 'Exports' },
 ];
 
 const upgradeApi = {
