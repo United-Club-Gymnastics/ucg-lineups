@@ -60,6 +60,13 @@ describe('doc codec', () => {
     expect(meta).toMatchObject({ status: 'published', publishedAt: 'x', publishedBy: 'y', publishedSnapshot: { a: [[1]] } });
   });
 
+  it('decodes the keys that changed in the last publish (null when absent or not a list)', () => {
+    expect(decodeDoc({ publishedChangedKeys: JSON.stringify(['a', 'b', 3]) }).meta.publishedChangedKeys).toEqual(['a', 'b']);
+    expect(decodeDoc({ publishedChangedKeys: 'null' }).meta.publishedChangedKeys).toBeNull();
+    expect(decodeDoc({}).meta.publishedChangedKeys).toBeNull();
+    expect(decodeDoc(null).meta.publishedChangedKeys).toBeNull();
+  });
+
   it('refuses to decode a broken field (so defaults are never autosaved over stored data)', () => {
     expect(() => decodeDoc({ input: '{not json' })).toThrow(/input/);
     expect(() => decodeDoc({ plan: 42 })).toThrow(/plan/);

@@ -96,7 +96,7 @@ From ucg-platform `e62f98a5`. "Ported" files carry a header saying what changed.
 | `src/components/session-assignments/SaAssignPanel.tsx` | same | Ported. Styled `Select` for the filters and each line's session; Badge tones mapped; no toast (errors go to an `onError` prop), no icons, no "Placed by host" badge; the download is `SaDownload` |
 | `src/components/session-assignments/SaSplitDialog.tsx` | same | Ported. "Move to" is the styled `Select` |
 | `src/components/session-assignments/SaSynchroPanel.tsx`, `SaLoadPanel.tsx` | same | Ported. Styled `Select`, Badge tones, no icons, empty state is `SaEmpty` |
-| `src/components/session-assignments/SaReviewPanel.tsx` | same | Ported. No Publish card (T4 leaves a marked slot), no `usePlatformRead` / `onReadAgain`, no host-changes card; added the Export card and the email preview |
+| `src/components/session-assignments/SaReviewPanel.tsx` | same | Ported. The Publish card is lineups' own `SaPublishCard` (T4), no `usePlatformRead` / `onReadAgain`, no host-changes card; added the Export card and the email preview |
 | `src/components/session-assignments/SessionAssignmentsTab.tsx` | same | (T2 file, extended) derives model / plan / statuses / synchro as the platform does and holds the Assignments and Synchro filters |
 | `src/components/session-assignments/sa-shared.tsx` | same | (T2 file) added `SaEmpty` |
 | `src/components/session-assignments/SaDataPanel.tsx`, `SaSetupPanel.tsx` | same | (T2 files) `busy` prop: the panel is a disabled fieldset with a note while an assignment run is going |
@@ -105,3 +105,15 @@ From ucg-platform `e62f98a5`. "Ported" files carry a header saying what changed.
 | `tests/components/session-assignments-{panels,split,tab-filters,download}.test.ts*` | `tests/components/` | Header; styled `Select`s driven with `choose`; new props; platform-only cases dropped; email preview, Export card and `draftDownload` cases added |
 
 Written for lineups (no platform source): `src/components/session-assignments/{SaDownload,SaEmailPreview}.tsx`, `src/lib/session-assignments/draft-download.ts`.
+
+## Session assignments T4 (2026-12-12)
+
+No file is copied in T4; the Publish card and the iContact export are written for lineups. Behaviour is modelled on the platform (ucg-platform `e62f98a5`):
+
+| Platform reference | Local file | What it takes from it |
+|---|---|---|
+| `src/components/session-assignments/SaPublishCard.tsx`, `supabase/functions/publish-session-assignments/index.ts` | `src/components/session-assignments/SaPublishCard.tsx` | Same preconditions (blockers disable Publish; waits for a pending save), the status wording ("Changed since publish"), the https-only "View Sessions Live" field whose change is not a plan change, and "published again meanwhile = stale". No emails, no test send, no reply-to, no per-club results |
+| `supabase/functions/_shared/session-assignments/publish.ts` (already copied as `publish.ts`) | `src/lib/session-assignments/icontact.ts` | Reuses `buildSnapshot`, `changedRecipientKeys`, `sortedSnapshotLines`, `validSessionsUrl`, `renderEmail`; the email wording and the plain-text line format are repeated from `renderAssignmentEmail` (tests assert they match) |
+| `supabase/functions/_shared/session-assignments/publish-run.ts` ("any edit flips status to draft") | `src/lib/data/sa-store.ts` `saveSaFields` | A save of a published doc sets `status: 'draft'`; only the publish write keeps `published` |
+
+Written for lineups (no platform source): `src/lib/session-assignments/icontact.ts`, `src/components/session-assignments/{SaPublishCard.tsx,icontact-download.ts}`, tests `tests/lib/session-assignments/icontact.test.ts`, `tests/components/session-assignments-publish.test.tsx`.

@@ -34,7 +34,7 @@ function storeTab(meetId: string, tab: SaTabId): void {
 }
 
 export default function SessionAssignmentsTab({ meetId, meetName = 'UCG Nationals' }: { meetId: string; meetName?: string }) {
-  const { doc, loadError, save, notice, dismissNotice, update, retry } = useSaDoc(meetId);
+  const { doc, meta, loadError, save, notice, dismissNotice, update, retry, publish } = useSaDoc(meetId);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [sub, setSubState] = useState<SaTabId | null>(() => readStoredTab(meetId));
   const active = resolveSaTab(sub);
@@ -88,7 +88,8 @@ export default function SessionAssignmentsTab({ meetId, meetName = 'UCG National
       {active === 'assign' && <SaAssignPanel {...work} />}
       {active === 'synchro' && <SaSynchroPanel doc={doc} model={model} modelError={built.error} update={update} synchro={synchro} busy={busy} filters={synchroFilters} setFilters={setSynchroFilters} />}
       {active === 'load' && <SaLoadPanel model={model} plan={plan} modelError={built.error} />}
-      {active === 'review' && <SaReviewPanel doc={doc} model={model} modelError={built.error} plan={plan} statuses={statuses} synchro={synchro} eventName={meetName} onError={onError} />}
+      {active === 'review' && <SaReviewPanel doc={doc} model={model} modelError={built.error} plan={plan} statuses={statuses} synchro={synchro} eventName={meetName} onError={onError} update={update}
+        meta={meta} pending={save.kind === 'saving' || save.kind === 'error'} publish={publish} />}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import type { SaPlan } from '../../src/lib/session-assignments/types';
 import { SaAssignPanel } from '../../src/components/session-assignments/SaAssignPanel';
 import { SaDataPanel } from '../../src/components/session-assignments/SaDataPanel';
 import { SaLoadPanel } from '../../src/components/session-assignments/SaLoadPanel';
+import { EMPTY_META } from '../../src/lib/session-assignments/doc-codec';
 import { SaReviewPanel } from '../../src/components/session-assignments/SaReviewPanel';
 import { SaSetupPanel } from '../../src/components/session-assignments/SaSetupPanel';
 import { DEFAULT_SYNCHRO_FILTERS, type SaSynchroFilters as SynchroFilters } from '../../src/lib/session-assignments/synchro-filter';
@@ -28,6 +29,8 @@ import { SaSynchroPanel } from '../../src/components/session-assignments/SaSynch
 import { choose, optionLabels } from '../helpers/select';
 
 const fx = loadFixture2026();
+// The Review panel's save / publish wiring (T4); the Publish card has its own tests in session-assignments-publish.test.tsx.
+const noPublish = { update: () => {}, meta: EMPTY_META, pending: false, publish: async () => ({ ok: true as const }) };
 const settings = defaultSettings();
 const model = buildModel(fx.input, settings);
 const solved = assignAll(model, emptyPlan(model));
@@ -242,7 +245,7 @@ describe('Reserved capacity on a short event', () => {
     const m3 = buildModel(fx.input, short);
     const doc = { ...emptyDoc(short), input: fx.input };
     const plan = emptyPlan(m3);
-    render(<SaReviewPanel doc={{ ...doc, plan }} model={m3} modelError={null} plan={plan} statuses={allStatuses(m3, plan)} synchro={synchroRows(m3, plan, {})} eventName="Nationals" onError={() => {}} />);
+    render(<SaReviewPanel doc={{ ...doc, plan }} model={m3} modelError={null} plan={plan} statuses={allStatuses(m3, plan)} synchro={synchroRows(m3, plan, {})} eventName="Nationals" onError={() => {}} {...noPublish} />);
     expect(screen.getByText(/1 reserved capacity row on a session or gym this event doesn't have/)).toBeInTheDocument();
     expect(screen.getByText(/GymACT: Session 6 is not on this event/)).toBeInTheDocument();
   });
@@ -263,7 +266,7 @@ describe('Gym load and Review', () => {
   it('Review lists blockers for an unplaced plan and the comparison card when a file is loaded', () => {
     const plan = emptyPlan(model);
     const doc = { ...emptyDoc(settings), input: fx.input, plan, prior: fx.prior, priorName: 'ScoreFlippers 2026.xlsx' };
-    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={plan} statuses={allStatuses(model, plan)} synchro={synchroRows(model, plan, {})} eventName="Nationals" onError={() => {}} />);
+    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={plan} statuses={allStatuses(model, plan)} synchro={synchroRows(model, plan, {})} eventName="Nationals" onError={() => {}} {...noPublish} />);
     expect(screen.getByText(/These must be fixed first/)).toBeInTheDocument();
     expect(screen.getByText('Compared with ScoreFlippers 2026.xlsx')).toBeInTheDocument();
     expect(screen.getByText('UCG volunteers per session')).toBeInTheDocument();
@@ -271,25 +274,27 @@ describe('Gym load and Review', () => {
 
   it('Review for an engine plan lists only what the engine could not place, and the missed-day contacts', () => {
     const doc = { ...emptyDoc(settings), input: fx.input, plan: solved };
-    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="Nationals" onError={() => {}} />);
+    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="Nationals" onError={() => {}} {...noPublish} />);
     const notPlaced = [...allStatuses(model, solved).values()].filter((x) => x.kind === 'none' || x.kind === 'bad').length;
     expect(screen.getByText(`These must be fixed first (${notPlaced}):`)).toBeInTheDocument();
     expect(screen.getByText(/Missed their preferred day/)).toBeInTheDocument();
     expect(screen.queryByText(/Changed by the host/)).toBeNull();
   });
 
-  it('Review has the Export card with the draft download and the marked spot for Publish', () => {
+  it('Review has the Export card with the draft download and the Publish card under it', () => {
     const doc = { ...emptyDoc(settings), input: fx.input, plan: solved };
-    const { container } = render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="Nationals" onError={() => {}} />);
+    const { container } = render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="Nationals" onError={() => {}} {...noPublish} />);
     expect(screen.getByRole('heading', { name: 'Export' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download assignments (.xlsx)' })).toBeEnabled();
-    expect(container.querySelector('[data-sa-slot="publish"]')).not.toBeNull();
+    expect(container.querySelector('[data-sa-slot="publish"]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Publish' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish and download for iContact' })).toBeInTheDocument();
   });
 
   it('the email preview shows a contact\'s email (subject, address, table) and switches contact', async () => {
     const user = userEvent.setup();
     const doc = { ...emptyDoc(settings), input: fx.input, plan: solved };
-    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="2027 Nationals" onError={() => {}} />);
+    render(<SaReviewPanel doc={doc} model={model} modelError={null} plan={solved} statuses={allStatuses(model, solved)} synchro={synchroRows(model, solved, {})} eventName="2027 Nationals" onError={() => {}} {...noPublish} />);
     const pick = screen.getByRole('combobox', { name: 'Contact to preview' });
     const first = pick.textContent ?? '';
     expect(screen.getByText('Your 2027 Nationals session assignments')).toBeInTheDocument();

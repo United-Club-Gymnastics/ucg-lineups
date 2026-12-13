@@ -63,7 +63,8 @@
 .sa-why { overflow-wrap: anywhere; }
 .sa-whynot { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
 .sa-email { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
-.sa-blockers .badge { white-space: normal; max-width: 100%; }
+.sa-blockers .badge, .sa-publish .badge { white-space: normal; max-width: 100%; }
+.sa-publish .input { width: 100%; max-width: 520px; min-width: 0; }
 /* Hand-set (Julia 2026-11-12): Golden Yellow fill with navy text (about 9:1); the select box inside keeps its own white box. */
 .sa-hand { background: var(--gold) !important; color: var(--ink); }
 .sa-hand-key { display: inline-block; background: var(--gold); color: var(--ink); border-radius: 4px; padding: 0 6px; font-weight: 700; font-size: 12px; }

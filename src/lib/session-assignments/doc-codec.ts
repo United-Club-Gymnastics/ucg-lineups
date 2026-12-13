@@ -18,14 +18,16 @@ export interface SaStoredMeta {
   status: 'draft' | 'published';
   publishedAt: string | null;
   publishedBy: string | null;
-  /** Decoded `publishedSnapshot` (T3 defines its shape); null until a publish. */
+  /** Decoded `publishedSnapshot` (`SaPublishSnapshot`, validated by `parseSnapshot`); null until a publish. */
   publishedSnapshot: unknown;
+  /** The recipient keys whose lines changed in the last publish (null = it was the first publish): lets "Download again" rebuild the same zip. */
+  publishedChangedKeys: string[] | null;
   /** Opaque revision of the stored doc: compared for equality by the save transaction. Null = nothing stored yet. */
   updatedAt: string | null;
   updatedBy: string | null;
 }
 
-export const EMPTY_META: SaStoredMeta = { status: 'draft', publishedAt: null, publishedBy: null, publishedSnapshot: null, updatedAt: null, updatedBy: null };
+export const EMPTY_META: SaStoredMeta = { status: 'draft', publishedAt: null, publishedBy: null, publishedSnapshot: null, publishedChangedKeys: null, updatedAt: null, updatedBy: null };
 
 /** What the doc looked like when last saved or loaded, by reference: reducers return a new object only for what they change. */
 export type SaPartRefs = Record<SaPartKey, unknown> & { priorName: unknown };
@@ -87,6 +89,7 @@ export function decodeDoc(raw: Record<string, unknown> | null, fallback: SaSetti
       status: raw.status === 'published' ? 'published' : 'draft',
       publishedAt: str(raw.publishedAt), publishedBy: str(raw.publishedBy),
       publishedSnapshot: raw.publishedSnapshot == null ? null : parseField(raw, 'publishedSnapshot'),
+      publishedChangedKeys: (() => { const k = raw.publishedChangedKeys == null ? null : parseField(raw, 'publishedChangedKeys'); return Array.isArray(k) ? k.filter((x): x is string => typeof x === 'string') : null; })(),
       updatedAt: str(raw.updatedAt), updatedBy: str(raw.updatedBy),
     },
   };

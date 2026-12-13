@@ -35,7 +35,8 @@ export async function saveSaFields(
     if (storedAt !== expectedUpdatedAt || (stored === null) !== (expectedUpdatedAt === null)) {
       return { ok: false, conflict: true, updatedBy: stored && typeof stored.updatedBy === 'string' ? stored.updatedBy : null };
     }
-    if (stored) tx.update(ref, { ...fields, updatedAt, updatedBy: by });
+    // Any edit after a publish flips the plan back to draft (the platform's rule); only the publish write itself sets `status`.
+    if (stored) tx.update(ref, { ...(stored.status === 'published' && !('status' in fields) ? { status: 'draft' } : {}), ...fields, updatedAt, updatedBy: by });
     else tx.set(ref, { v: SA_DOC_VERSION, status: 'draft', ...fields, updatedAt, updatedBy: by });
     return { ok: true, updatedAt };
   });

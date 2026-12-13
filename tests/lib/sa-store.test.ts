@@ -43,6 +43,20 @@ describe('session assignments store', () => {
     expect(fs.tx.update).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/main', { plan: '{}', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
   });
 
+  it('an edit to a published plan puts it back to draft; the publish write itself keeps status published', async () => {
+    fs.tx.get.mockResolvedValue(snap({ status: 'published', updatedAt: 'T1', updatedBy: 'other@x.org' }));
+    await saveSaFields(db, 'nat-1', { plan: '{}' }, 'T1', 'me@x.org', NOW);
+    expect(fs.tx.update).toHaveBeenLastCalledWith('meets/nat-1/sessionAssignments/main', { status: 'draft', plan: '{}', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
+    await saveSaFields(db, 'nat-1', { status: 'published', publishedSnapshot: '{}' }, 'T1', 'me@x.org', NOW);
+    expect(fs.tx.update).toHaveBeenLastCalledWith('meets/nat-1/sessionAssignments/main', { status: 'published', publishedSnapshot: '{}', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
+  });
+
+  it('a draft stays draft with no extra status field', async () => {
+    fs.tx.get.mockResolvedValue(snap({ status: 'draft', updatedAt: 'T1' }));
+    await saveSaFields(db, 'nat-1', { plan: '{}' }, 'T1', 'me@x.org', NOW);
+    expect(fs.tx.update.mock.calls[0][1]).not.toHaveProperty('status');
+  });
+
   it('refuses a stale save and says who saved', async () => {
     fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T2', updatedBy: 'other@x.org' }));
     expect(await saveSaFields(db, 'nat-1', { plan: '{}' }, 'T1', 'me@x.org', NOW)).toEqual({ ok: false, conflict: true, updatedBy: 'other@x.org' });

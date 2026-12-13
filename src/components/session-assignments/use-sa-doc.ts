@@ -8,6 +8,7 @@ import { Autosaver, type SaveState } from '../../lib/autosave';
 import { loadSaDoc, saveSaFields } from '../../lib/data/sa-store';
 import { ALL_PART_KEYS, changedKeys, decodeDoc, encodeParts, partRefs, type SaPartRefs, type SaStoredMeta, EMPTY_META } from '../../lib/session-assignments/doc-codec';
 import type { SaDoc } from '../../lib/session-assignments/plan-state';
+import type { SaPublishSnapshot } from '../../lib/session-assignments/publish';
 import { defaultSettings } from '../../lib/session-assignments/defaults';
 
 const DEBOUNCE_MS = 1200;
@@ -60,7 +61,8 @@ export function useSaDoc(meetId: string) {
       const res = await saveSaFields(db, meetId, encodeParts(d, keys), saved.current.updatedAt, auth.currentUser?.email ?? null);
       if (res.ok) {
         saved.current = { refs: partRefs(d), updatedAt: res.updatedAt, exists: true };
-        setMeta((m) => ({ ...m, updatedAt: res.updatedAt }));
+        // Any edit after a publish puts the plan back to draft (sa-store does the same in the stored doc).
+        setMeta((m) => ({ ...m, updatedAt: res.updatedAt, status: 'draft' }));
       } else {
         conflicted.current = true;
         saver.current?.clear();
@@ -97,8 +99,34 @@ export function useSaDoc(meetId: string) {
     saver.current?.schedule('main', next);
   }, []);
 
+  /** Store the publish (status, time, who, the snapshot and the keys that changed) in ONE write through the same queue and `updatedAt`
+   *  check as an edit. Pending edits are sent first. A conflict reloads the doc and reports `ok: false`: the caller must not download. */
+  const publish = useCallback(async (snapshot: SaPublishSnapshot, changedKeys: string[] | null): Promise<{ ok: true } | { ok: false; message: string }> => {
+    try { await saver.current?.flush(); } catch { /* the failure shows in the save indicator */ }
+    if (saver.current?.hasFailed || saver.current?.hasPending) return { ok: false, message: 'Your last change has not saved yet. Try again once it says Saved.' };
+    const job = queue.current.then(async (): Promise<{ ok: true } | { ok: false; message: string }> => {
+      if (!saved.current.exists) return { ok: false, message: 'Nothing is saved yet. Wait for the plan to save, then try again.' };
+      const at = new Date().toISOString();
+      const by = auth.currentUser?.email ?? null;
+      const res = await saveSaFields(db, meetId, {
+        status: 'published', publishedAt: at, publishedBy: by,
+        publishedSnapshot: JSON.stringify(snapshot), publishedChangedKeys: JSON.stringify(changedKeys),
+      }, saved.current.updatedAt, by);
+      if (res.ok) {
+        saved.current = { ...saved.current, updatedAt: res.updatedAt };
+        setMeta((m) => ({ ...m, status: 'published', publishedAt: at, publishedBy: by, publishedSnapshot: snapshot, publishedChangedKeys: changedKeys, updatedAt: res.updatedAt }));
+        return { ok: true };
+      }
+      saver.current?.clear();
+      await load(res.updatedBy);
+      return { ok: false, message: `${res.updatedBy ?? 'Another admin'} saved changes first, so nothing was published or downloaded. The page reloaded: check the plan and publish again.` };
+    });
+    queue.current = job.then(() => undefined, () => undefined);
+    try { return await job; } catch (e) { return { ok: false, message: e instanceof Error ? e.message : 'Could not publish.' }; }
+  }, [meetId, load]);
+
   const retry = useCallback(() => { void saver.current?.flush(); }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { doc, meta, loadError, save, notice, dismissNotice, update, retry };
+  return { doc, meta, loadError, save, notice, dismissNotice, update, retry, publish };
 }

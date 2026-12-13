@@ -1,9 +1,9 @@
 // Ported from ucg-platform@e62f98a5 src/components/session-assignments/SaReviewPanel.tsx — keep in sync by hand
-// Changed: no Publish card (T4), no `usePlatformRead` / `onReadAgain`, no host-changes card, no account recipients; added the Export card (draft
+// Changed: Publish card is lineups' own `SaPublishCard` (the iContact export, T4); no `usePlatformRead` / `onReadAgain`, no host-changes card, no account recipients; added the Export card (draft
 // download) and `SaEmailPreview`; Badge tones mapped to lineups'; no icons; `.card-title` -> `.sa-title`.
-// Review sub-tab (spec §6, without Publish: that is Phase 3). Shows what would block Publish, the lines that missed
+// Review sub-tab (spec §6; Publish is the iContact export card). Shows what would block Publish, the lines that missed
 // their day with the contact email, the comparison card, volunteers per session and rotation-split warnings.
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { Badge } from '../ui';
 import { priorSessions, scenario, scenarioFromPrior } from '../../lib/session-assignments/compare';
 import { sessionLabel } from '../../lib/session-assignments/format';
@@ -11,13 +11,19 @@ import { reviewSummary } from '../../lib/session-assignments/review';
 import type { SaWorkProps } from './SaAssignPanel';
 import { SaDownload } from './SaDownload';
 import { SaEmailPreview } from './SaEmailPreview';
+import { SaPublishCard } from './SaPublishCard';
+import type { SaStoredMeta } from '../../lib/session-assignments/doc-codec';
 import { SaEmpty } from './sa-shared';
 
 const ROWS = [['met', 'Met day and time'], ['day', 'Met day only'], ['missed', 'Missed their day'], ['bad', 'Breaks a 2027 rule'], ['none', 'Not placed']] as const;
 
-export function SaReviewPanel({ doc, model, modelError, plan, statuses, synchro, eventName, onError }: Pick<SaWorkProps, 'doc' | 'model' | 'modelError' | 'plan' | 'statuses' | 'synchro' | 'onError'> & {
-  /** The meet's name, for the email preview's subject. */
+export function SaReviewPanel({ doc, model, modelError, plan, statuses, synchro, eventName, onError, update, meta, pending, publish }: Pick<SaWorkProps, 'doc' | 'model' | 'modelError' | 'plan' | 'statuses' | 'synchro' | 'onError' | 'update'> & {
+  /** The meet's name, for the email preview's subject and the iContact export's names. */
   eventName: string;
+  meta: SaStoredMeta;
+  /** An edit is waiting to save, or a save is running or failed. */
+  pending: boolean;
+  publish: ComponentProps<typeof SaPublishCard>['publish'];
 }) {
   const r = useMemo(() => (model ? reviewSummary(model, plan, statuses, doc.input, synchro) : null), [model, plan, statuses, doc.input, synchro]);
   const cmp = useMemo(() => {
@@ -99,9 +105,11 @@ export function SaReviewPanel({ doc, model, modelError, plan, statuses, synchro,
         <h3 className="sa-title" id="sa-export-title">Export</h3>
         <p className="sa-muted">The draft hand-off for typing into ScoreFlippers: every line with its session, gym, day and start. &quot;DRAFT&quot; is in the file name until the plan is published.</p>
         <SaDownload model={model} plan={plan} onError={onError} />
-        {/* T4: the Publish card and the iContact export (contacts.csv, email.html, How to use.txt) go here, under this download. */}
-        <p className="sa-muted" data-sa-slot="publish">Publishing (the iContact export) is not built yet.</p>
       </section>
+
+      <SaPublishCard model={model} plan={plan} synchroPicks={doc.synchroPicks} eventName={eventName} sessionsUrl={doc.settings.sessionsUrl ?? ''}
+        onSessionsUrl={(v) => update((d) => ({ ...d, settings: { ...d.settings, sessionsUrl: v } }))}
+        meta={meta} blockerCount={blockers} pending={pending} publish={publish} onError={onError} />
 
       <SaEmailPreview model={model} plan={plan} synchroPicks={doc.synchroPicks} eventName={eventName} sessionsUrl={doc.settings.sessionsUrl} />
 
