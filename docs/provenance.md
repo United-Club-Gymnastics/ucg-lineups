@@ -69,3 +69,19 @@ All from ucg-platform `e62f98a5`. Every `.ts` file carries the header; the fixtu
 | `src/lib/session-assignments/*.test.ts` (assign, engine.fixture, export, format, line-splits, plan-state, publish, request-chips, review, row-details, rules, sa-tabs, scoreflippers, sheets, synchro-filter, workbook) | `tests/lib/session-assignments/*.test.ts` | Header; import paths point at `src/lib/session-assignments/` (lineups runs only `tests/**`). `publish.test.ts` and `line-splits.test.ts`: the `contentHash` (publish-run.ts) assertions and the `matchLateReg` "late placement" test removed |
 
 Not copied: `platform.ts` (adapter), `platform-read.ts`, `publish-run.ts`, `late-placement-*.ts`, `layout-settings.ts` (platform-only); their tests `platform.test.ts`, `platform-publish.test.ts`, `publish-run.test.ts`, `review-fixes.test.ts`, `layout-settings.test.ts`.
+
+## Session assignments T2 (2026-12-12)
+
+From ucg-platform `e62f98a5`. "Ported" files are substantially rewritten; each carries the header saying so.
+
+| Platform path @ e62f98a5 | Local path | What changed |
+|---|---|---|
+| `src/components/session-assignments/use-sa-plan-doc.ts` | `src/components/session-assignments/use-sa-doc.ts` | Ported. Firestore load/save through `src/lib/data/sa-store.ts`, the shared `Autosaver` and `SaveIndicator` instead of the platform's own save state; part-level change detection (`doc-codec.ts`); stale `updatedAt` handled by a transaction |
+| `src/components/session-assignments/SessionAssignmentsTab.tsx` | `src/components/session-assignments/SessionAssignmentsTab.tsx` | Ported. Lineups `Tabs` (pill), sub-tab remembered in `localStorage` per meet, no URL deep-link, no MFA/capability gate, no worker (`useSaAssign`), no toast; Assignments / Synchro / Gym load / Review are placeholders until T3 |
+| `src/components/session-assignments/SaDataPanel.tsx` | `src/components/session-assignments/SaDataPanel.tsx` | Ported. "Use platform registrations" card, `usePlatformRead`, `eventId`, `savePending`, busy fieldset, icons and the host-moved wording removed; styled `Select` for the mapping pickers; Badge tones mapped to lineups' (`good`->`ok`, `attention`->`warn`, `urgent`->`err`, `label`/`neutral`->`info`) |
+| `src/components/session-assignments/SaSetupPanel.tsx` | `src/components/session-assignments/SaSetupPanel.tsx` | Ported. Read-only Sessions table replaced by the new editor (`SaSessionsEditor.tsx`, not from the platform); level-group locks moved to their own card; styled `Select` for native selects; local `disciplineLabel` |
+| `src/components/session-assignments/sa-shared.tsx` | `src/components/session-assignments/sa-shared.tsx` | Header only |
+| `src/components/session-assignments/setup-helpers.ts` | `src/lib/session-assignments/setup-helpers.ts` | Header, import path only |
+| `src/index.css` `.sa-*` block (lines ~2893-3022) | `src/components/session-assignments/session-assignments.css` | Only the classes Data and Sessions & gyms use; lineups tokens; `.card-title` -> `.sa-title`, `.status-note` -> `.sa-note`; `.sa-scroll` made `position: relative` (contains `.sr-only` header text); sticky first column and status-colour classes not ported |
+
+Written for lineups (no platform source): `src/lib/session-assignments/{doc-codec,sessions-editor,time-text,sa-labels}.ts`, `src/lib/data/sa-store.ts`, `src/components/session-assignments/{SaSessionsEditor,SaTimeInput}.tsx`, `src/pages/AdminSessionAssignments.tsx`.

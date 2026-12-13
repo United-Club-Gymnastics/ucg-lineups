@@ -1,0 +1,51 @@
+/* Ported from ucg-platform@e62f98a5 src/index.css (the `.sa-*` block, "Competition Setup > Session assignments") — keep in sync by hand.
+   Changed: lineups tokens (--line instead of --line-soft; --coral-text, --gold-100, --ice-100 as here), `.card-title` -> `.sa-title`,
+   `.status-note` -> `.sa-note`, no status-colour tokens. Only what Data and Sessions & gyms use; T3 adds the rest.
+   Text pairs (all on White #fcfcfc or --ice-100 #eef5f7): --ink navy #1e2b38 about 14:1; --ink-soft #5a6a78 about 5.6:1 on White
+   and 5.2:1 on --ice-100 (both >= 4.5); --coral-text #bd3f27 on White 5.2:1. Gym dots are decoration (the gym name is always beside them). */
+.sa { min-width: 0; }
+.sa-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; min-width: 0; color: var(--ink); }
+.sa-title { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 400; font-size: 20px; line-height: 1.1; margin: 0 0 8px; color: var(--ink); }
+.sa-subtitle { font-size: 15px; margin: 14px 0 6px; color: var(--ink); }
+.sa-muted { color: var(--ink-soft); font-size: 13px; }
+.sa-note { background: var(--gold-100); color: var(--ink); border-left: 4px solid var(--gold); border-radius: var(--radius-sm); padding: 8px 12px; margin: 8px 0; font-size: 14px; }
+.sa-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sa-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.sa-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.sa-grid-2 > .sa-card { margin-bottom: 0; }
+.sa-grid-2:not(:last-child) { margin-bottom: 14px; }
+@media (max-width: 860px) { .sa-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.sa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+.sa-stat { background: var(--ice-100); border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0; }
+.sa-stat b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1; color: var(--ink); }
+.sa-stat span { font-size: 12px; color: var(--ink-soft); }
+.sa-list { margin: 8px 0; padding-left: 20px; }
+.sa-list li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.sa-file { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.sa-file label { display: block; }
+.sa-file label b { display: block; }
+.sa-file > div { min-width: 0; }
+.sa-file:last-of-type { border-bottom: none; }
+.sa-card input[type='file'] { display: block; width: 100%; max-width: 100%; min-width: 0; font-size: 13px; color: var(--ink); }
+.sa-scroll { position: relative; /* contains the absolutely placed .sr-only header text, which would otherwise widen the page */ overflow: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white); }
+.sa-table { border-collapse: separate; border-spacing: 0; font-size: 13px; width: 100%; color: var(--ink); }
+.sa-table th { background: var(--ice-100); color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--navy-800); white-space: nowrap; }
+.sa-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; background: var(--white); }
+.sa-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sa-table input[type='number'], .sa-table input[type='text'] { font-size: 13px; padding: 5px 8px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--white); color: var(--ink); max-width: 100%; }
+.sa-table input[type='number'] { width: 76px; }
+.sa-table input.sa-time { width: 96px; }
+.sa-table input[aria-invalid='true'] { border-color: var(--coral-text); }
+.sa-bad { color: var(--coral-text); font-size: 12px; margin-top: 3px; max-width: 150px; }
+.sa-sessions td { vertical-align: middle; }
+.sa-sessions tr.sa-detail td { background: var(--ice-100); padding-top: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.sa-sessions details > summary { cursor: pointer; font-size: 13px; color: var(--ink); font-weight: 700; padding: 4px 0; }
+.sa-sessions details > summary:focus-visible { outline: 2px solid var(--navy-800); outline-offset: 2px; border-radius: 4px; }
+.sa-sessions .sa-gymtimes { max-width: 520px; background: var(--white); }
+.sa-why { font-size: 12px; color: var(--ink); margin-top: 3px; }
+.sa-gym { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sa-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--navy-800); flex: none; }
+.sa-dot.orange { background: #f08a3c; } .sa-dot.green { background: #59a85b; } .sa-dot.red { background: #d9473b; }
+.sa-dot.yellow { background: #e9be2a; } .sa-dot.purple { background: #8b6cc9; }
+.sa-card details > summary { cursor: pointer; }
+@media (pointer: coarse) { .sa-table input[type='number'], .sa-table input[type='text'] { min-height: 44px; } }
