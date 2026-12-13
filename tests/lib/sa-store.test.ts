@@ -6,12 +6,13 @@ const fs = vi.hoisted(() => {
     tx,
     doc: vi.fn((_db: unknown, ...p: string[]) => p.join('/')),
     getDoc: vi.fn(),
+    deleteField: vi.fn(() => '<delete>'),
     runTransaction: vi.fn(async (_db: unknown, fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
 });
 vi.mock('firebase/firestore', () => fs);
 
-import { loadSaDoc, saDocPath, saveSaFields } from '../../src/lib/data/sa-store';
+import { loadSaDoc, saDocPath, saInputPath, saveSaFields, SA_DOC_MAX_BYTES, SaTooLargeError } from '../../src/lib/data/sa-store';
 
 const db = {} as never;
 const snap = (data: Record<string, unknown> | null) => ({ exists: () => data !== null, data: () => data });
@@ -28,11 +29,52 @@ describe('session assignments store', () => {
     expect(await loadSaDoc(db, 'nat-1')).toEqual({ v: 1 });
   });
 
-  it('creates the document when none exists and none was expected', async () => {
+  it('creates the document when none exists and none was expected; the input goes to its own document in the same transaction', async () => {
     fs.tx.get.mockResolvedValue(snap(null));
-    const res = await saveSaFields(db, 'nat-1', { input: '{}' }, null, 'me@x.org', NOW);
+    const res = await saveSaFields(db, 'nat-1', { input: '{}', plan: '{}' }, null, 'me@x.org', NOW);
     expect(res).toEqual({ ok: true, updatedAt: '2026-12-12T10:00:00.000Z' });
-    expect(fs.tx.set).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/main', { v: 1, status: 'draft', input: '{}', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
+    expect(fs.tx.set).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/main', { v: 1, status: 'draft', plan: '{}', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
+    expect(fs.tx.set).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/input', { input: '{}', updatedAt: '2026-12-12T10:00:00.000Z' }, { merge: true });
+    expect(fs.runTransaction).toHaveBeenCalledTimes(1);
+    expect(fs.tx.update).not.toHaveBeenCalled();
+  });
+
+  it('a save that does not change the input touches main only', async () => {
+    fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T1' }));
+    await saveSaFields(db, 'nat-1', { plan: '{}' }, 'T1', 'me@x.org', NOW);
+    expect(fs.tx.set).not.toHaveBeenCalled();
+  });
+
+  it('an input save moves a legacy `input` off main and onto the input document', async () => {
+    fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T1', input: '{"old":1}' }));
+    await saveSaFields(db, 'nat-1', { input: '{"new":1}', prior: 'null', priorName: null }, 'T1', 'me@x.org', NOW);
+    expect(fs.tx.set).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/input', { input: '{"new":1}', prior: 'null', updatedAt: '2026-12-12T10:00:00.000Z' }, { merge: true });
+    expect(fs.tx.update).toHaveBeenCalledWith('meets/nat-1/sessionAssignments/main', { priorName: null, input: '<delete>', updatedAt: '2026-12-12T10:00:00.000Z', updatedBy: 'me@x.org' });
+  });
+
+  it('a conflict writes neither document', async () => {
+    fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T2' }));
+    expect((await saveSaFields(db, 'nat-1', { input: '{}' }, 'T1', 'me@x.org', NOW)).ok).toBe(false);
+    expect(fs.tx.set).not.toHaveBeenCalled();
+    expect(fs.tx.update).not.toHaveBeenCalled();
+  });
+
+  it('loads both documents; a legacy input on main still loads; the input document wins', async () => {
+    fs.getDoc.mockImplementation(async (p: string) => (p === saDocPath('nat-1') ? snap({ v: 1, plan: 'P', input: 'legacy', prior: 'oldprior' }) : snap({ input: 'new' })));
+    expect(await loadSaDoc(db, 'nat-1')).toEqual({ v: 1, plan: 'P', input: 'new', prior: 'oldprior' });
+    fs.getDoc.mockImplementation(async (p: string) => (p === saDocPath('nat-1') ? snap({ v: 1, input: 'legacy' }) : snap(null)));
+    expect(await loadSaDoc(db, 'nat-1')).toEqual({ v: 1, input: 'legacy' });
+    expect(saInputPath('nat-1')).toBe('meets/nat-1/sessionAssignments/input');
+  });
+
+  it('refuses a document over the size limit with a clear error and writes nothing', async () => {
+    const big = 'x'.repeat(SA_DOC_MAX_BYTES + 10);
+    fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T1' }));
+    await expect(saveSaFields(db, 'nat-1', { input: big }, 'T1', 'me@x.org', NOW)).rejects.toThrow(/upload is too large to save/);
+    await expect(saveSaFields(db, 'nat-1', { plan: big }, 'T1', 'me@x.org', NOW)).rejects.toBeInstanceOf(SaTooLargeError);
+    fs.tx.get.mockResolvedValue(snap({ updatedAt: 'T1', plan: 'x'.repeat(500_000) }));
+    await expect(saveSaFields(db, 'nat-1', { publishedSnapshot: 'y'.repeat(500_000) }, 'T1', 'me@x.org', NOW)).rejects.toThrow(/plan is too large/);
+    expect(fs.tx.set).not.toHaveBeenCalled();
     expect(fs.tx.update).not.toHaveBeenCalled();
   });
 

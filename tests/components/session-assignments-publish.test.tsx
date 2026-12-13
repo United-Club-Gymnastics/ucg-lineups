@@ -94,6 +94,17 @@ describe('Publish card', () => {
     expect(screen.getByRole('button', { name: 'Download again' })).toBeEnabled();
   });
 
+  it('a save that fails (for example a document that is too large) downloads nothing and shows why', async () => {
+    const user = userEvent.setup();
+    store.loadSaDoc.mockResolvedValue(stored());
+    store.saveSaFields.mockRejectedValue(new Error('The session assignments plan is too large to save.'));
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Publish and download for iContact' }));
+    await user.click(await screen.findByRole('button', { name: 'Publish and download' }));
+    expect(await screen.findByText(/plan is too large to save/)).toBeInTheDocument();
+    expect(dl.downloadIcontactZip).not.toHaveBeenCalled();
+  });
+
   it('a conflict (someone saved first) downloads nothing and says so', async () => {
     const user = userEvent.setup();
     store.loadSaDoc.mockResolvedValue(stored());

@@ -371,9 +371,10 @@ later). That spec is the reference for behaviour; this section lists only what d
   remove / reorder; per session Day (Thursday / Friday), start time, open stretch time (optional), and per-gym start / stretch
   overrides. Starts from the 2027 defaults (`defaultSettings()`). Gyms, level groups, arrival table, caps and reserved
   capacity are the platform's Sessions & gyms card unchanged.
-- **Storage:** one Firestore doc `meets/{meetId}/sessionAssignments/main` (admin-only by the catch-all rule; no rules change):
-  `{ v: 1, input, settings, levelMap, questionMap, plan, synchroPicks, status: 'draft'|'published', publishedAt?, publishedBy?,
-  publishedSnapshot?, updatedAt, updatedBy }`. Nested arrays are stored JSON-encoded where Firestore can't hold them. Autosave
+- **Storage:** two Firestore docs under `meets/{meetId}/sessionAssignments/` (admin-only by the catch-all rule; no rules change):
+  `input` holds the upload (`input`, `prior`, JSON strings) and `main` holds
+  `{ v: 1, settings, levelMap, questionMap, plan, synchroPicks, status: 'draft'|'published', publishedAt?, publishedBy?,
+  publishedSnapshot?, publishedChangedKeys?, updatedAt, updatedBy }`. A save that changes the upload writes both docs in the one transaction that checks `main.updatedAt`; other saves write `main` only. Sizes on the full 2026 fixture with a published snapshot: `input` about 446 KB, `main` about 140 KB (the snapshot 104 KB), against Firestore's 1 MiB; a save is refused with an error above about 900 KB for either doc. Nested arrays are stored JSON-encoded where Firestore can't hold them. Autosave
   (debounced) with the "Saved" indicator; a save whose `updatedAt` is stale reloads and says who saved. The input holds names
   and contact emails: it never goes into a club link, a public sheet, or git.
 - **Review & export:** blockers, missed-day list with contact emails, comparison with a prior year's file, per-contact email
