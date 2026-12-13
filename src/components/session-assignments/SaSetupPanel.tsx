@@ -14,7 +14,7 @@ import { SaSessionsEditor } from './SaSessionsEditor';
 const disciplineLabel = (d: string) => (d === 'TNT' ? 'T&T' : d);
 const num = (v: string): number | null => { const n = Math.round(Number(v)); return v.trim() !== '' && Number.isFinite(n) && n > 0 ? Math.min(n, 999) : null; };
 
-export function SaSetupPanel({ doc, model, update }: SaPanelProps) {
+export function SaSetupPanel({ doc, model, update, busy = false }: SaPanelProps & { busy?: boolean }) {
   const s = doc.settings;
   const setSettings = (fn: (x: SaSettings) => SaSettings) => update((d) => ({ ...d, settings: fn(d.settings) }));
   const setGym = (id: string, fn: (g: SaGym) => SaGym) => setSettings((x) => ({ ...x, gyms: x.gyms.map((g) => (g.id === id ? fn(g) : g)) }));
@@ -31,7 +31,9 @@ export function SaSetupPanel({ doc, model, update }: SaPanelProps) {
   }));
 
   return (
+    <fieldset className="sa-fieldset" disabled={busy}>
     <div className="sa-panel">
+      {busy && <p className="sa-note" role="status">An assignment run is in progress. Wait for it to finish or stop it on Assignments.</p>}
       <SaSessionsEditor doc={doc} update={update} />
 
       <div className="sa-grid-2">
@@ -154,5 +156,6 @@ export function SaSetupPanel({ doc, model, update }: SaPanelProps) {
         </div>
       </section>
     </div>
+    </fieldset>
   );
 }

@@ -85,3 +85,23 @@ From ucg-platform `e62f98a5`. "Ported" files are substantially rewritten; each c
 | `src/index.css` `.sa-*` block (lines ~2893-3022) | `src/components/session-assignments/session-assignments.css` | Only the classes Data and Sessions & gyms use; lineups tokens; `.card-title` -> `.sa-title`, `.status-note` -> `.sa-note`; `.sa-scroll` made `position: relative` (contains `.sr-only` header text); sticky first column and status-colour classes not ported |
 
 Written for lineups (no platform source): `src/lib/session-assignments/{doc-codec,sessions-editor,time-text,sa-labels}.ts`, `src/lib/data/sa-store.ts`, `src/components/session-assignments/{SaSessionsEditor,SaTimeInput}.tsx`, `src/pages/AdminSessionAssignments.tsx`.
+
+## Session assignments T3 (2026-12-12)
+
+From ucg-platform `e62f98a5`. "Ported" files carry a header saying what changed.
+
+| Platform path @ e62f98a5 | Local path | What changed |
+|---|---|---|
+| `src/components/session-assignments/use-sa-assign.ts`, `download-helpers.ts` | same names in `src/components/session-assignments/` | Header only |
+| `src/components/session-assignments/SaAssignPanel.tsx` | same | Ported. Styled `Select` for the filters and each line's session; Badge tones mapped; no toast (errors go to an `onError` prop), no icons, no "Placed by host" badge; the download is `SaDownload` |
+| `src/components/session-assignments/SaSplitDialog.tsx` | same | Ported. "Move to" is the styled `Select` |
+| `src/components/session-assignments/SaSynchroPanel.tsx`, `SaLoadPanel.tsx` | same | Ported. Styled `Select`, Badge tones, no icons, empty state is `SaEmpty` |
+| `src/components/session-assignments/SaReviewPanel.tsx` | same | Ported. No Publish card (T4 leaves a marked slot), no `usePlatformRead` / `onReadAgain`, no host-changes card; added the Export card and the email preview |
+| `src/components/session-assignments/SessionAssignmentsTab.tsx` | same | (T2 file, extended) derives model / plan / statuses / synchro as the platform does and holds the Assignments and Synchro filters |
+| `src/components/session-assignments/sa-shared.tsx` | same | (T2 file) added `SaEmpty` |
+| `src/components/session-assignments/SaDataPanel.tsx`, `SaSetupPanel.tsx` | same | (T2 files) `busy` prop: the panel is a disabled fieldset with a note while an assignment run is going |
+| `src/lib/xlsx-download.ts` | same | Ported. `SheetModel` imported from `session-assignments/export`; workbook creator "UCG Lineups" |
+| `src/index.css` `.sa-*` block (rest of it) | `src/components/session-assignments/session-assignments.css` | Assignments rows, chips, legend, split list, stacked cards (`@container`), gym-load bands, hand-set cell. Tokens mapped (`--ucg-navy` -> `--navy-800`, `--ucg-blue-green` -> `--bluegreen`, `--ucg-golden-yellow` -> `--gold`, `--line-soft` -> `--line`); hand-set is `--gold` + navy text (platform: `--gold-100`); load bands use the badge fills; no sticky first column |
+| `tests/components/session-assignments-{panels,split,tab-filters,download}.test.ts*` | `tests/components/` | Header; styled `Select`s driven with `choose`; new props; platform-only cases dropped; email preview, Export card and `draftDownload` cases added |
+
+Written for lineups (no platform source): `src/components/session-assignments/{SaDownload,SaEmailPreview}.tsx`, `src/lib/session-assignments/draft-download.ts`.

@@ -43,8 +43,10 @@ async function readUpload(file: File, key: FileKey): Promise<ReadFile> {
   return { rows: picked.rows, independentEmails: picked.independentEmails };
 }
 
-export function SaDataPanel({ doc, model, modelError, update, report, setReport }: SaPanelProps & {
+export function SaDataPanel({ doc, model, modelError, update, report, setReport, busy: running = false }: SaPanelProps & {
   report: ImportReport | null; setReport: (r: ImportReport | null) => void;
+  /** An assignment run is in progress: the panel is read-only until it ends. */
+  busy?: boolean;
 }) {
   const [files, setFiles] = useState<Partial<Record<FileKey, File>>>({});
   const [busy, setBusy] = useState(false);
@@ -122,7 +124,9 @@ export function SaDataPanel({ doc, model, modelError, update, report, setReport 
   warnings.forEach((w) => byKind.set(w.kind, [...(byKind.get(w.kind) ?? []), w.message]));
 
   return (
+    <fieldset className="sa-fieldset" disabled={running}>
     <div className="sa-panel">
+      {running && <p className="sa-note" role="status">An assignment run is in progress. Wait for it to finish or stop it on Assignments.</p>}
       <section className="sa-card" aria-labelledby="sa-up-title">
         <h3 className="sa-title" id="sa-up-title">Upload ScoreFlippers exports</h3>
         <p className="sa-muted">Choose the files (.xlsx); the tool rebuilds its lines from them. Hand edits stay on lines that still exist, and the report lists any that were lost. The files hold names and contact emails: they stay on this computer and in the admin-only plan.</p>
@@ -232,5 +236,6 @@ export function SaDataPanel({ doc, model, modelError, update, report, setReport 
         </>
       )}
     </div>
+    </fieldset>
   );
 }

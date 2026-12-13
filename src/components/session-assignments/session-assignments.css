@@ -1,6 +1,8 @@
 /* Ported from ucg-platform@e62f98a5 src/index.css (the `.sa-*` block, "Competition Setup > Session assignments") — keep in sync by hand.
    Changed: lineups tokens (--line instead of --line-soft; --coral-text, --gold-100, --ice-100 as here), `.card-title` -> `.sa-title`,
-   `.status-note` -> `.sa-note`, no status-colour tokens. Only what Data and Sessions & gyms use; T3 adds the rest.
+   `.status-note` -> `.sa-note`, no status-colour tokens (the gym-load bands use the badge fills: purple / gold / red-orange with navy text), no sticky first column.
+   T2 ported what Data and Sessions & gyms use; T3 adds the Assignments rows (two-line rows, request chips, stacked cards under 720px of panel width), Synchro, Gym load,
+   Review and the email preview.
    Text pairs (all on White #fcfcfc or --ice-100 #eef5f7): --ink navy #1e2b38 about 14:1; --ink-soft #5a6a78 about 5.6:1 on White
    and 5.2:1 on --ice-100 (both >= 4.5); --coral-text #bd3f27 on White 5.2:1. Gym dots are decoration (the gym name is always beside them). */
 .sa { min-width: 0; }
@@ -49,3 +51,95 @@
 .sa-dot.yellow { background: #e9be2a; } .sa-dot.purple { background: #8b6cc9; }
 .sa-card details > summary { cursor: pointer; }
 @media (pointer: coarse) { .sa-table input[type='number'], .sa-table input[type='text'] { min-height: 44px; } }
+
+/* ---- T3 ---- */
+.sa-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sa-fieldset:disabled { opacity: 0.7; }
+.sa .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sa-row > .dd { min-width: 150px; }
+.sa-row > .input { min-width: 0; }
+.sa-toolbar { margin-bottom: 10px; }
+.sa-toolbar .input { width: auto; min-width: 150px; }
+.sa-why { overflow-wrap: anywhere; }
+.sa-whynot { font-size: 12px; color: var(--ink-soft); margin-top: 3px; }
+.sa-email { font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.sa-blockers .badge { white-space: normal; max-width: 100%; }
+/* Hand-set (Julia 2026-11-12): Golden Yellow fill with navy text (about 9:1); the select box inside keeps its own white box. */
+.sa-hand { background: var(--gold) !important; color: var(--ink); }
+.sa-hand-key { display: inline-block; background: var(--gold); color: var(--ink); border-radius: 4px; padding: 0 6px; font-weight: 700; font-size: 12px; }
+.sa-table :disabled, .sa-chip:disabled { cursor: not-allowed; }
+.sa-pending { opacity: 0.55; pointer-events: none; }
+/* Request chips: fill = can make, hatching = the day (one diagonal) or day and time (cross-hatch) they asked for, gold ring = assigned.
+   The number sits on a white disc (navy on white 14:1), so it reads over any hatching. */
+.sa-chips { display: flex; gap: 6px; flex-wrap: nowrap; }
+.sa-chips.edited { outline: 1.5px dashed var(--navy-800); padding: 5px; border-radius: var(--radius-sm); width: max-content; }
+.sa-chip { position: relative; box-sizing: border-box; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background-color: var(--white); color: var(--navy-800); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sa-chip-n { position: relative; z-index: 1; min-width: 18px; height: 18px; line-height: 18px; border-radius: 50%; background: var(--white); color: var(--navy-800); text-align: center; }
+.sa-chip.can { background-color: var(--bluegreen); border-color: var(--bluegreen); }
+.sa-chip.day { background-image: repeating-linear-gradient(45deg, var(--navy-800) 0 1.5px, transparent 1.5px 6px); }
+.sa-chip.time { background-image: repeating-linear-gradient(45deg, var(--navy-800) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, var(--navy-800) 0 1.5px, transparent 1.5px 6px); }
+.sa-chip.assigned { box-shadow: 0 0 0 3px var(--gold); }
+.sa-chip:focus-visible { outline: 2px solid var(--navy-800); outline-offset: 2px; }
+.sa-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; color: var(--ink); margin: 6px 0 12px; }
+.sa-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.sa-legend .sa-chip { width: 22px; height: 22px; cursor: default; }
+/* Assignments two-line rows: five columns that fit about 990px, a Details row, and a stacked card per line when the panel is narrower than 720px.
+   Text pairs: --ink / --ink-soft on White 14:1 / 5.6:1, on --ice-100 (Details row) 12.7 / 5.2. */
+.sa-assign { container-type: inline-size; min-width: 0; }
+@container (min-width: 721px) {
+  .sa-rows .sa-c-club { min-width: 190px; }
+  .sa-rows .sa-c-session { min-width: 150px; }
+  .sa-rows .sa-c-status { min-width: 160px; max-width: 280px; }
+  .sa-rows .sa-c-details { min-width: 92px; }
+}
+.sa-sub { margin-top: 4px; font-size: 12px; color: var(--ink-soft); }
+.sa-names { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--ink); }
+.sa-names li { padding: 1px 0; }
+.sa-names .sa-lv { color: var(--ink-soft); font-size: 12px; }
+.sa-acts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
+.sa-split-list { list-style: none; margin: 10px 0; padding: 0; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); }
+.sa-split-list li { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.sa-split-list li:last-child { border-bottom: none; }
+.sa-split-list label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.sa-split-sub { display: block; }
+.sa-vol { display: inline-flex; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--ink); cursor: pointer; }
+.sa-open-btn { border: 0; background: none; color: var(--ink); text-decoration: underline; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0; white-space: nowrap; }
+.sa-open-btn:focus-visible { outline: 2px solid var(--navy-800); outline-offset: 2px; border-radius: 4px; }
+.sa-tags { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; }
+.sa-tag { font-size: 11px; line-height: 1.5; color: var(--ink-soft); background: var(--white); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; white-space: nowrap; }
+.sa-table tr.sa-detail td { background: var(--ice-100); }
+.sa-dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; padding: 2px 0 4px; }
+.sa-dgrid > div { min-width: 0; }
+.sa-dgrid .sa-notes { white-space: normal; overflow-wrap: anywhere; }
+.sa-dk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); margin-bottom: 3px; }
+@container (max-width: 720px) {
+  .sa-rows thead { display: none; }
+  .sa-rows, .sa-rows tbody, .sa-rows td { display: block; width: 100%; }
+  /* Card: club across the top, session | status side by side, then chips + volunteer, then Details + tags. */
+  .sa-rows tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 2px solid var(--line); padding: 6px 0; }
+  .sa-rows tr > td { grid-column: 1 / -1; }
+  .sa-rows tr > td.sa-c-session { grid-column: 1; }
+  .sa-rows tr > td.sa-c-status { grid-column: 2; }
+  .sa-rows tr.sa-open { border-bottom: 0; }
+  .sa-rows td, .sa-rows td:first-child { position: static; border: 0; padding: 4px 12px; min-width: 0; max-width: none; }
+  .sa-rows .sa-chips { flex-wrap: wrap; }
+  .sa-rows .sa-c-details { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sa-rows .sa-tags { flex-direction: row; flex-wrap: wrap; margin-top: 0; }
+  .sa-rows .sa-acts { flex-direction: row; flex-wrap: wrap; margin-top: 0; }
+}
+@container (max-width: 420px) {
+  .sa-rows tr > td.sa-c-session, .sa-rows tr > td.sa-c-status { grid-column: 1 / -1; }
+}
+/* Gym load bands: badge fills with navy text (ok = Purple, warn = Golden Yellow, over = Red Orange); the percentage is printed too. */
+.sa-load { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sa-load small { display: block; font-size: 11px; font-weight: 400; }
+.sa-load.ok { background: var(--purple); color: var(--navy-800); }
+.sa-load.warn { background: var(--gold); color: var(--navy-800); font-weight: 700; }
+.sa-load.over { background: var(--coral-500); color: var(--navy-800); font-weight: 700; }
+/* Email preview */
+.sa-mail-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 0; font-size: 14px; }
+.sa-mail-head dt { color: var(--ink-soft); font-weight: 700; }
+.sa-mail-head dd { margin: 0; overflow-wrap: anywhere; }
+.sa-mail-frame { display: block; width: 100%; height: 460px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white); }
+.sa-mail-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; background: var(--ice-100); color: var(--ink); padding: 10px; border-radius: var(--radius-sm); }
+@media (pointer: coarse) { .sa-chips .sa-chip { width: 44px; height: 44px; } .sa-table input[type='checkbox'] { width: 24px; height: 24px; } }

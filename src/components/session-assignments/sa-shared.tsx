@@ -16,3 +16,13 @@ export interface ImportReport { at: string; files: string[]; lost: LostEdit[] }
 export function GymTag({ colour, name, sub }: { colour: string; name: string; sub?: string | null }) {
   return <span className="sa-gym"><i className={`sa-dot ${colour}`} aria-hidden="true" />{name}{sub ? ` · ${sub}` : ''}</span>;
 }
+
+/** Shown by Assignments / Synchro / Gym load / Review before a ScoreFlippers upload has built any lines (lineups addition; the platform uses its EmptyState). */
+export function SaEmpty({ title, error }: { title: string; error: string | null }) {
+  return (
+    <section className="sa-card">
+      <h3 className="sa-title">{title}</h3>
+      <p className="sa-muted">{error ?? 'Upload the ScoreFlippers files on the Data tab first.'}</p>
+    </section>
+  );
+}

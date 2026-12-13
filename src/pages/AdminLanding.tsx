@@ -164,7 +164,7 @@ export default function AdminLanding() {
           {shown === 'squads' && <Suspense fallback={<p>Loading…</p>}><AdminSquads key={meetId} meetId={meetId} onOpenSchedule={() => setTab('exports')} /></Suspense>}
           {shown === 'tnt' && <Suspense fallback={<p>Loading…</p>}><AdminTnt key={meetId} meetId={meetId} /></Suspense>}
           {shown === 'exports' && <Suspense fallback={<p>Loading…</p>}><AdminExports key={meetId} meetId={meetId} /></Suspense>}
-          {shown === 'sa' && <Suspense fallback={<p>Loading…</p>}><AdminSessionAssignments key={meetId} meetId={meetId} /></Suspense>}
+          {shown === 'sa' && <Suspense fallback={<p>Loading…</p>}><AdminSessionAssignments key={meetId} meetId={meetId} meetName={meets.find((m) => m.id === meetId)?.name} /></Suspense>}
           {shown === 'clubs' && <Suspense fallback={<p>Loading…</p>}><AdminClubs key={meetId} meetId={meetId} /></Suspense>}
         </>
       )}

@@ -36,13 +36,13 @@ beforeEach(() => {
 const sessionRows = () => screen.getAllByRole('row').filter((r) => within(r).queryByLabelText(/^Day of session/));
 
 describe('Session assignments tab', () => {
-  it('shows the six sub-tabs, with Data first, and a not-built note for the T3 ones', async () => {
+  it('shows the six sub-tabs, with Data first, and Gym load asks for the upload when there is none', async () => {
     const user = userEvent.setup();
     render(<SessionAssignmentsTab meetId="m1" />);
     await screen.findByRole('heading', { name: 'Upload ScoreFlippers exports' });
     for (const name of ['Data', 'Sessions & gyms', 'Assignments', 'Synchro', 'Gym load', 'Review & export']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Gym load' }));
-    expect(screen.getByText(/not built yet/i)).toBeInTheDocument();
+    expect(screen.getByText('Upload the ScoreFlippers files on the Data tab first.')).toBeInTheDocument();
     expect(localStorage.getItem('ucg-lineups:sa-tab:m1')).toBe('load');
   });
 
