@@ -59,6 +59,13 @@ export class Autosaver<V> {
     }
   }
 
+  /** Drop everything queued and stop the timer (after a conflict: the queued values were based on a copy that is now stale). */
+  clear() {
+    clearTimeout(this.timer);
+    this.pending.clear();
+    this.failed = false;
+  }
+
   get hasPending() {
     return this.pending.size > 0 || this.inflight > 0;
   }

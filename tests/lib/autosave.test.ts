@@ -42,4 +42,14 @@ describe('Autosaver', () => {
     await s.flush();
     expect(write).toHaveBeenCalledTimes(1);
   });
+
+  it('clear() drops what is queued and stops the timer', async () => {
+    const write = vi.fn(async () => {});
+    const s = new Autosaver<number>(write, () => {});
+    s.schedule('a', 1);
+    s.clear();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(write).not.toHaveBeenCalled();
+    expect(s.hasPending).toBe(false);
+  });
 });

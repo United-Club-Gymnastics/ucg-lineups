@@ -15,15 +15,17 @@ const AdminSquads = lazy(() => import('./AdminSquads'));
 const AdminTnt = lazy(() => import('./AdminTnt'));
 const AdminExports = lazy(() => import('./AdminExports'));
 const AdminClubs = lazy(() => import('./AdminClubs'));
+const AdminSessionAssignments = lazy(() => import('./AdminSessionAssignments'));
 import './admin.css';
 
-type Tab = 'import' | 'clubs' | 'squads' | 'tnt' | 'exports';
+type Tab = 'import' | 'clubs' | 'squads' | 'tnt' | 'exports' | 'sa';
 
 const TABS: { id: Tab; label: string }[] = [
   // Order and names per Julia 2026-10-18; the admin lands on Artistic Squads.
   { id: 'squads', label: 'Artistic Squads' },
   { id: 'tnt', label: 'T&T Squads' },
   { id: 'exports', label: 'Exports' },
+  { id: 'sa', label: 'Session assignments' },
   { id: 'clubs', label: 'Clubs & Emails' },
   { id: 'import', label: 'Import' },
 ];
@@ -162,6 +164,7 @@ export default function AdminLanding() {
           {shown === 'squads' && <Suspense fallback={<p>Loading…</p>}><AdminSquads key={meetId} meetId={meetId} onOpenSchedule={() => setTab('exports')} /></Suspense>}
           {shown === 'tnt' && <Suspense fallback={<p>Loading…</p>}><AdminTnt key={meetId} meetId={meetId} /></Suspense>}
           {shown === 'exports' && <Suspense fallback={<p>Loading…</p>}><AdminExports key={meetId} meetId={meetId} /></Suspense>}
+          {shown === 'sa' && <Suspense fallback={<p>Loading…</p>}><AdminSessionAssignments key={meetId} meetId={meetId} meetName={meets.find((m) => m.id === meetId)?.name} /></Suspense>}
           {shown === 'clubs' && <Suspense fallback={<p>Loading…</p>}><AdminClubs key={meetId} meetId={meetId} /></Suspense>}
         </>
       )}
