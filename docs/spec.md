@@ -351,6 +351,42 @@ Copied (not linked) from ucg-platform, each with a provenance header, listed in
 `Tabs` from `src/components/ui.tsx`, and their tests. Licensed brand fonts are loaded from the
 platform's public `brand` bucket, never committed.
 
+## 9a. Session assignments from ScoreFlippers (Julia 2026-12-12)
+
+**Why:** non-compete. The UCG platform keeps session assignment from its own registrations only; assigning sessions from
+ScoreFlippers exports moves here. The engine, adapter, rules and screens are the platform's (ucg-platform@e62f98a5, spec
+`docs/specs/2026-11-01-nationals-session-assignments.md` there, rules in its `docs/decisions.md` rows dated 2026-11-01 and
+later). That spec is the reference for behaviour; this section lists only what differs.
+
+- **Copied, not ported:** the pure engine (`supabase/functions/_shared/session-assignments/*` and `src/lib/session-assignments/*`
+  on the platform, minus the platform adapter, platform read, publish-run/stored-plan server code and late placement) goes to
+  `src/lib/session-assignments/` with the provenance header and `docs/provenance.md` rows, with their tests and the
+  anonymised fixture. Platform-only fields (`account`, `combos`, `host`, `source: 'platform'`) are dropped or left unused.
+- **Where:** a new admin tab **Session assignments**, on the selected meet (§7a). Sub-tabs as on the platform: Data, Sessions
+  & gyms, Assignments, Synchro, Gym load, Review & export.
+- **Data:** the five ScoreFlippers exports (athletes, survey, club emails, independents, independent emails) plus synchro, the
+  import report, and the level-code / question mapping. Re-upload carries hand edits over by line identity (platform rule).
+  No "Read from platform" card.
+- **Sessions & gyms (new here):** the platform reads sessions from the event; here the admin enters them. Sessions table: add /
+  remove / reorder; per session Day (Thursday / Friday), start time, open stretch time (optional), and per-gym start / stretch
+  overrides. Starts from the 2027 defaults (`defaultSettings()`). Gyms, level groups, arrival table, caps and reserved
+  capacity are the platform's Sessions & gyms card unchanged.
+- **Storage:** one Firestore doc `meets/{meetId}/sessionAssignments/main` (admin-only by the catch-all rule; no rules change):
+  `{ v: 1, input, settings, levelMap, questionMap, plan, synchroPicks, status: 'draft'|'published', publishedAt?, publishedBy?,
+  publishedSnapshot?, updatedAt, updatedBy }`. Nested arrays are stored JSON-encoded where Firestore can't hold them. Autosave
+  (debounced) with the "Saved" indicator; a save whose `updatedAt` is stale reloads and says who saved. The input holds names
+  and contact emails: it never goes into a club link, a public sheet, or git.
+- **Review & export:** blockers, missed-day list with contact emails, comparison with a prior year's file, per-contact email
+  preview, the assignments download (.xlsx, the hand-off typed into ScoreFlippers; "DRAFT" in the name until published).
+- **Publish = iContact export (Julia 2026-12-12), nothing is sent from here.** Publish checks the same preconditions as the
+  platform, stores `status: 'published'` and the snapshot, then downloads `<meet> - session assignments for iContact.zip`:
+  - `contacts.csv`: one row per contact address (club emails, independent emails): Email, Club, and a custom field
+    `saassignments` holding that contact's lines as text (levels → session, day, start, gym, in the platform's email order);
+  - `email.html`: the platform's assignment email body with `[saassignments]` and `[fname]`-style tags in place;
+  - `How to use.txt`: list name, field names, steps.
+  After a change, Publish again exports **only the contacts whose lines changed** (`changed-contacts.csv`, subject
+  "updated"), as the platform re-emails only changed contacts. The zip holds real addresses: it stays on the admin's computer.
+
 ## 10. Out of scope (v1)
 
 Scoring, results, check-in, any export back into ScoreFlippers (none exists). Data is reset per meet.
