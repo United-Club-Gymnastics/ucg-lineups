@@ -1,0 +1,10 @@
+{"header":["Name","Discipline","Preferred Day","Preferred Time","Arrival","Notes"],"rows":[
+["Athlete 0025","All","Thursday","Morning","Wednesday by noon",null],
+["Athlete 0101","All","Friday","Afternoon","Wednesday before 8pm",null],
+["Athlete 0112","All","Friday","Evening","Friday before 5pm",null],
+["Athlete 0137","All","Thursday","Evening","Wednesday by noon",null],
+["Athlete 0391","WAG","Thursday","No Preference","Wednesday after 8pm","Note"],
+["Athlete 0391","MAG","Friday","No Preference","Wednesday after 8pm","Note"],
+["Athlete 1615","WAG","Thursday","Morning","Wednesday before 8pm",null],
+["Athlete 1615","T&T","Friday","Afternoon","Wednesday before 8pm",null]
+]}

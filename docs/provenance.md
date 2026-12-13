@@ -49,3 +49,23 @@ Fonts: the licensed woff2 files are never committed; `@font-face` rules point at
 | `supabase/functions/_shared/session-time.ts` | `src/lib/email/session-time.ts` | Header only |
 | `supabase/functions/_shared/session-date.ts` | `src/lib/email/session-date.ts` | Header only |
 | `tests/session-reminder-email.test.ts` | `tests/lib/session-reminder-email.test.ts` | Header; import path |
+
+## Session assignments (2026-12-12)
+
+All from ucg-platform `e62f98a5`. Every `.ts` file carries the header; the fixture JSON files cannot (they are byte copies). Shared files had their `./x.ts` import suffixes dropped (lineups style); otherwise a file says "Header only" unless noted. Spec: `docs/spec.md` §9a.
+
+| Platform path @ e62f98a5 | Local path | What changed |
+|---|---|---|
+| `supabase/functions/_shared/session-assignments/types.ts` | `src/lib/session-assignments/types.ts` | Header, import suffixes. Platform-only fields (`account`, `combos`, `host`, `platform`, `source: 'platform'`, `SaHostState`, `SaPlatformLedger`) left in place, unused |
+| `.../defaults.ts`, `format.ts`, `lines.ts`, `rules.ts`, `synchro.ts` | `src/lib/session-assignments/{defaults,format,lines,rules,synchro}.ts` | Header, import suffixes. Replace the platform's one-line re-export shims in `src/lib/session-assignments/` |
+| `.../publish.ts` | `src/lib/session-assignments/publish.ts` | Header, import suffixes; `renderEmail` now from `../email/email-layout`; `esc` defined locally (the platform imports it from `sanction-emails.ts`, not copied) |
+| `.../stored-plan.ts` | `src/lib/session-assignments/stored-plan.ts` | Header, import suffix. Whole file (pure, 54 lines): `plan-state.ts` needs `parseStoredPlan` / `StoredPlanParts` |
+| `.../platform.ts` (only `splitMessage`, `hostLineWarnings`) | `src/lib/session-assignments/host-warnings.ts` | Just those two functions; `status.ts` and `review.ts` call `hostLineWarnings` (always `[]` here, since `host` is never set) |
+| `src/lib/session-assignments/{scoreflippers,assign,compare,plan-state,prior-file,row-details,request-chips,synchro-filter,sa-tabs,sa-worker,sa-worker-protocol,index,test-helpers,workbook,sheets}.ts` | same names in `src/lib/session-assignments/` | Header only |
+| `src/lib/session-assignments/status.ts`, `review.ts` | same | Header; `hostLineWarnings` imported from `./host-warnings` instead of `./platform` |
+| `src/lib/session-assignments/plan-state.ts` | same | Header; `stored-plan` imported from `./stored-plan` |
+| `src/lib/session-assignments/export.ts` | same | Header; `SheetModel` interface declared in the file (copied from `src/lib/host-export.ts`) instead of imported |
+| `src/lib/session-assignments/__fixtures__/load.ts` and `__fixtures__/2026/*.json` | same | Header on `load.ts` only. Checked anonymised: every name is `Athlete NNNN` / `Club NNN`, every address `*@example.test` |
+| `src/lib/session-assignments/*.test.ts` (assign, engine.fixture, export, format, line-splits, plan-state, publish, request-chips, review, row-details, rules, sa-tabs, scoreflippers, sheets, synchro-filter, workbook) | `tests/lib/session-assignments/*.test.ts` | Header; import paths point at `src/lib/session-assignments/` (lineups runs only `tests/**`). `publish.test.ts` and `line-splits.test.ts`: the `contentHash` (publish-run.ts) assertions and the `matchLateReg` "late placement" test removed |
+
+Not copied: `platform.ts` (adapter), `platform-read.ts`, `publish-run.ts`, `late-placement-*.ts`, `layout-settings.ts` (platform-only); their tests `platform.test.ts`, `platform-publish.test.ts`, `publish-run.test.ts`, `review-fixes.test.ts`, `layout-settings.test.ts`.

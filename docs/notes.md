@@ -288,3 +288,12 @@
   - Publish reads the data again first, so squads or club orders changed since the screen opened are included.
   - The page shows "These sheets can't be shown" instead of a blank page when a document can't be drawn.
   - The same ids (with the birth-date suffix) are in each club's own `clubLinks/{token}` document. That predates this and only shows a club its own athletes; not changed here.
+
+## Session assignments T1 (2026-12-12)
+- Engine and ScoreFlippers adapter copied from ucg-platform@e62f98a5 into `src/lib/session-assignments/`; rows in `docs/provenance.md`. No UI, no Firestore yet.
+- **Tests live in `tests/lib/session-assignments/`**, not beside the code: `vitest.config.ts` only includes `tests/**`. The fixture stays in `src/lib/session-assignments/__fixtures__/` (so `load.ts` is part of the `tsc -b` build; it was fine).
+- **Platform-only fields left in place, unused** (`source: 'platform'`, `account`, `combos`, `host`, `SaHostState`, `SaPlatformLedger`, `PublishBlocker` kinds `host`/`combo`/`stale-input`): narrowing `source` would mean editing `plan-state.test.ts` cases that use `'platform'`. Remove when the code is next touched.
+- **Small extras copied:** whole `stored-plan.ts` (needed by `plan-state.ts`), `splitMessage` + `hostLineWarnings` as `host-warnings.ts`, the `SheetModel` interface in `export.ts`, a local `esc` in `publish.ts`.
+- **Dropped from copied tests:** `contentHash` and `matchLateReg` assertions (platform-only modules). Dropped test files: platform, platform-publish, publish-run, review-fixes, layout-settings.
+- **Email layout drift:** `publish.ts` uses lineups' `src/lib/email/email-layout.ts` (copied at ucg-platform@5824208e). The platform's current layout has the PNG logo header and a `LOGO_URL`; lineups' copy still has the typed "UCG." wordmark. The iContact `email.html` will carry the older header until `email-layout.ts` is re-synced (a decision for T-later; the logo URL points at the platform's GitHub Pages site).
+- Spec §9a edits in `docs/spec.md` were already uncommitted when T1 started; not part of the T1 commit.
