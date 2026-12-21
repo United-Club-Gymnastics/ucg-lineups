@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UCG Lineups Session Assignments: Where to Find Each File</title>
+<!-- Source of public/session-assignments-guide.pdf. Rebuild with scripts/build-sa-guide.sh after editing.
+     Screenshots 01-33 are copied from nationals-tools docs/admin-guide/img (the Registration admin guide). -->
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in 0.75in; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1e2b38; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 21pt; margin: 0 0 2pt; line-height: 1.2; }
+  .date { color: #4a5866; margin: 0 0 14pt; }
+  h2 { font-size: 15pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #1e2b38; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 10pt; break-inside: avoid; }
+  th, td { border: 0.75pt solid #9aa5b0; padding: 3.5pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #dbebee; }
+  img { display: block; max-width: 100%; max-height: 3.3in; margin: 4pt 0 10pt; border: 0.75pt solid #9aa5b0; }
+  .step { break-inside: avoid; }
+  .note { border-left: 3pt solid #f4694a; padding: 4pt 8pt; background: #fdf0ec; margin: 6pt 0 10pt; break-inside: avoid; }
+  code, .file { font-family: Menlo, Consolas, monospace; font-size: 9.5pt; background: #eef2f5; padding: 0 2pt; }
+  .page-break { break-before: page; }
+  ol, ul { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+</style>
+</head>
+<body>
+
+<h1>UCG Lineups Session Assignments: Where to Find Each File</h1>
+<p class="date">Dec 20, 2026</p>
+
+<p>The <b>Data</b> step of <b>Session assignments</b> at <b>lineups.unitedclubgymnastics.org</b> builds its lines from up to six uploaded files,
+plus an optional previous-year file. This guide says where to get each one. Download them all on the same day so they describe the same moment in registration.</p>
+
+<table>
+  <tr><th style="width:27%">Upload box in Lineups</th><th style="width:33%">Where it comes from</th><th>File name contains</th></tr>
+  <tr><td><b>Full athlete details export</b> (required)</td><td>ScoreFlippers › Event Admin › EVENTS REPORTS › Registered Athletes - Event Details</td><td><span class="file">Full_Athlete_Details_Export</span></td></tr>
+  <tr><td><b>Club survey response export</b></td><td>ScoreFlippers › Event Admin › EVENTS REPORTS › Survey Results</td><td><span class="file">Survey Response Export</span></td></tr>
+  <tr><td><b>Club emails</b></td><td>ScoreFlippers › League Management › Communications</td><td><span class="file">League_Communications_Export</span></td></tr>
+  <tr><td><b>Independent session requests</b></td><td>Registration admin › Independent session requests › Download session requests</td><td><span class="file">Independent Session Requests</span></td></tr>
+  <tr><td><b>Independent contact emails</b></td><td>Registration admin › Download master workbook</td><td>whatever you saved it as (the tool reads its <b>Ind Emails</b> sheet)</td></tr>
+  <tr><td><b>Synchro partners</b></td><td>Synchro admin › Download workbook</td><td><span class="file">Synchro Partners</span></td></tr>
+  <tr><td><b>Previous-year assignments</b> (optional)</td><td>Last year's session assignments workbook</td><td>any name</td></tr>
+</table>
+
+<h3>Before you start</h3>
+<table>
+  <tr><th style="width:45%">Access</th><th>Used for</th></tr>
+  <tr><td>ScoreFlippers event admin for UCG Nationals</td><td>Athlete details and survey exports</td></tr>
+  <tr><td>ScoreFlippers league admin for UCG (NAIGC)</td><td>Club emails</td></tr>
+  <tr><td>A @unitedclubgymnastics.org Google account on the admin list</td><td>The Registration and Synchro admin pages, and signing in to Lineups</td></tr>
+</table>
+<p>Files download with the date in their names; you don't need to rename them. Keep the Excel (.xlsx) files: Lineups doesn't read PDF or CSV.</p>
+
+<div class="note">These files hold names and contact emails. Keep them on your computer; don't post them in a shared drive, a club link or email.</div>
+
+<h2>1. ScoreFlippers event reports</h2>
+<p>The athlete details and survey exports come from the Nationals event's <b>EVENTS REPORTS</b> tab.</p>
+
+<div class="step">
+<p><b>Step 1.</b> In ScoreFlippers, open the <b>EVENTS</b> menu and choose <b>Event Registration</b>. (My Hosted Events only lists events you created yourself.)</p>
+<img src="img/01-events-menu.png" alt="ScoreFlippers EVENTS menu with Event Registration">
+</div>
+<div class="step">
+<p><b>Step 2.</b> Type <b>UCG Nationals 2027</b> in the search box and click the event's name (not Register).</p>
+<img src="img/02-event-registration-search.png" alt="Event Registration search">
+</div>
+<div class="step">
+<p><b>Step 3.</b> On the event page, click <b>Event Admin</b>.</p>
+<img src="img/03-event-admin-button.png" alt="Event Admin button">
+</div>
+<div class="step">
+<p><b>Step 4.</b> Click the <b>EVENTS REPORTS</b> tab at the top.</p>
+<img src="img/04-top-tabs.png" alt="EVENTS REPORTS tab">
+</div>
+
+<p>For each report: choose it in the purple <b>SELECT a Report Option</b> dropdown, click <b>Whole event</b>, then <b>Run report</b>.
+Leave Club on <b>All Clubs</b> and <b>Only changed records</b> unticked. Then use the Excel button described below (the red button next to it is PDF; skip it).</p>
+
+<div class="step">
+<h3>Full athlete details export → "Registered Athletes - Event Details"</h3>
+<p>Click the purple save icon beside <b>Registered Athletes Event Details</b>. The file name contains <span class="file">Full_Athlete_Details_Export</span>.
+It has one row per athlete per apparatus with a Status column; Lineups counts only apparatus whose Status is Included.</p>
+<img src="img/15-event-details.png" alt="Registered Athletes Event Details save icon">
+</div>
+
+<div class="note">Don't use Registered Athletes (<span class="file">AthleteList</span>) here: it has no per-apparatus Status, and Lineups will say a column is missing.</div>
+
+<div class="step">
+<h3>Club survey response export → "Survey Results"</h3>
+<p>Click the blue <b>EXPORT</b> button beside <b>Survey Results Report</b>. The file name contains <span class="file">Survey Response Export</span>.
+It holds each club's arrival, preferred day and time, grouping and notes, one row per answer.</p>
+<img src="img/16-survey.png" alt="Survey Results EXPORT button">
+</div>
+
+<h2>2. ScoreFlippers League Management</h2>
+<div class="step">
+<p>This needs league admin access. Open <b>League Management</b>.</p>
+<img src="img/30-league-management.png" alt="League Management buttons">
+</div>
+
+<div class="step">
+<h3>Club emails → "Communications"</h3>
+<p>Click <b>Communications</b> under Operations and stay on <b>Email tool</b>. Untick <b>Club managers</b> (it starts ticked) and leave every other People box unticked.
+Keep <b>Include club emails</b> and <b>Only enabled clubs</b> ticked, and every dropdown set to All. Click the orange <b>EXPORT EMAILS</b> button.
+The file is named <span class="file">League_Communications_Export</span>. Lineups reads only its "Club Email" rows. These addresses go into the iContact export when you publish.</p>
+<img src="img/33-communications.png" alt="Communications Email tool">
+</div>
+
+<h2>3. UCG Nationals admin pages</h2>
+<p>The independent athletes' requests and emails, and the synchro pairs, come from UCG's own Nationals tools, not ScoreFlippers.
+Sign in to each with your @unitedclubgymnastics.org Google account.</p>
+
+<div class="step">
+<h3>Independent session requests</h3>
+<ol>
+  <li>Go to <b>nationalsreg.unitedclubgymnastics.org/admin</b>.</li>
+  <li>In the left menu, click <b>Independent session requests</b>.</li>
+  <li>Click <b>Download session requests (.xlsx)</b>. The file is named <span class="file">Independent Session Requests &lt;date&gt;.xlsx</span>.</li>
+</ol>
+<p>It has one row per independent athlete and discipline (Name, Discipline, Preferred Day, Preferred Time, Arrival, Notes, Updated).</p>
+<div class="note">Upload this file, not the master workbook, in the Independent session requests box. Lineups reads the first sheet of this file, and the master workbook's first sheet is Club Emails.</div>
+</div>
+
+<div class="step">
+<h3>Independent contact emails</h3>
+<ol>
+  <li>On the same Registration admin page, click <b>Download master workbook (.xlsx)</b> at the top.</li>
+  <li>Upload that workbook in the <b>Independent contact emails</b> box. Lineups finds its <b>Ind Emails</b> sheet (Name, Contact Email) on its own.</li>
+</ol>
+<p>Run the Registration admin's upload and publish first (see the Registration admin guide) so the workbook reflects today's ScoreFlippers data.</p>
+</div>
+
+<div class="step">
+<h3>Synchro partners</h3>
+<ol>
+  <li>Go to <b>synchro.unitedclubgymnastics.org/admin</b>.</li>
+  <li>Click <b>Download workbook (.xlsx)</b>. The file is named <span class="file">Synchro Partners &lt;date&gt;.xlsx</span>.</li>
+  <li>Upload it in the <b>Synchro partners</b> box. Lineups reads its <b>Partners</b> sheet (Level, Club 1, Athlete 1, Club 2, Athlete 2).</li>
+</ol>
+<p>Pairs keep both partners free at the same time. A pair whose names don't match the athlete details export shows as "Synchro partners not found among the athletes".</p>
+</div>
+
+<h2>4. Previous-year assignments (optional)</h2>
+<p>This adds a comparison column to Assignments and a comparison card to Review. Upload in the <b>Previous-year assignments</b> card, under the upload card. Use either:</p>
+<ul>
+  <li>last year's session assignments workbook (for 2026, the one with the <b>Verification</b> sheet; Lineups finds that sheet itself), or</li>
+  <li>the <b>Download assignments (.xlsx)</b> file this tool made last year, from Review &amp; export.</li>
+</ul>
+<p>Any file works if it has one row per club, discipline and level with the columns Club, Discipline (or Type), Level and Session.</p>
+
+<h2>5. Uploading in Lineups</h2>
+<ol>
+  <li>Go to <b>lineups.unitedclubgymnastics.org</b>, sign in with Google and choose the meet.</li>
+  <li>Click the <b>Session assignments</b> tab, then <b>Data</b>.</li>
+  <li>In <b>Upload ScoreFlippers exports</b>, choose each file in its box. Only the athlete details file is required.</li>
+  <li>Click <b>Build lines from these files</b> (<b>Rebuild from these files</b> after the first time).</li>
+  <li>If a level code or survey question isn't recognised, pick what it means in the table that appears and build again. Your choices are remembered.</li>
+  <li>Read the import report. Hand edits stay on lines that still exist; any that were lost are listed.</li>
+</ol>
+
+<h3>Troubleshooting</h3>
+<table>
+  <tr><th style="width:42%">What you see</th><th>What to do</th></tr>
+  <tr><td>"… missing required column …"</td><td>The file is the wrong report, or the PDF/CSV version. Check the box against the table on page 1 and download the Excel file again. If it still fails, ScoreFlippers may have renamed a column: send the file to Julia.</td></tr>
+  <tr><td>Lines with no survey answers</td><td>The club hasn't answered the survey yet, or the survey export is older than the athlete export. Download both again.</td></tr>
+  <tr><td>No contact email</td><td>The club has no Club Email in League Communications, or the independent isn't in the master workbook's Ind Emails sheet.</td></tr>
+  <tr><td>Counts look low</td><td>A ScoreFlippers report was run on a short date range. Run it again with <b>Whole event</b>.</td></tr>
+  <tr><td>Synchro partners not found</td><td>A partner's name or club differs between the Synchro tool and ScoreFlippers. Fix the pair on the Synchro admin page, download again and rebuild.</td></tr>
+</table>
+
+</body>
+</html>

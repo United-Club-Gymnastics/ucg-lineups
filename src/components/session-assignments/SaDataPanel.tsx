@@ -130,6 +130,7 @@ export function SaDataPanel({ doc, model, modelError, update, report, setReport,
       <section className="sa-card" aria-labelledby="sa-up-title">
         <h3 className="sa-title" id="sa-up-title">Upload ScoreFlippers exports</h3>
         <p className="sa-muted">Choose the files (.xlsx); the tool rebuilds its lines from them. Hand edits stay on lines that still exist, and the report lists any that were lost. The files hold names and contact emails: they stay on this computer and in the admin-only plan.</p>
+        <p className="sa-muted">Where to find each file, step by step: <a href="session-assignments-guide.pdf" target="_blank" rel="noopener">Guide: where to find each file (PDF)</a></p>
         {FILES.map((f) => (
           <div className="sa-file" key={f.key}>
             <label htmlFor={`sa-f-${f.key}`}><b>{f.title}</b><span className="sa-muted">{f.hint}</span></label>
