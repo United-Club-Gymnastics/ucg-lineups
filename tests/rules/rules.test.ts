@@ -729,6 +729,21 @@ describe('score inquiries', () => {
     await assertSucceeds(deleteDoc(doc(domainAdminDb(), m(M1, `inquiries/${N}`))));
   });
 
+  test('the paper check: staff sign only a handled inquiry, at the request time, and reopening clears it', async () => {
+    const ref = doc(staffDb(), m(M1, `inquiries/${N}`));
+    const sign = { paperSignedAt: serverTimestamp(), paperSignedBy: 'Scoring', updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(ref, inquiry()));
+    await assertFails(updateDoc(ref, sign));
+    await assertSucceeds(updateDoc(ref, { status: 'done', outcome: 'nochange', closedAt: serverTimestamp(), closedBy: 'Scoring', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { ...sign, paperSignedAt: past() }));
+    await assertFails(updateDoc(ref, { ...sign, paperSignedBy: 'x'.repeat(121) }));
+    await assertFails(updateDoc(doc(anonDb(), m(M1, `inquiries/${N}`)), sign));
+    await assertSucceeds(updateDoc(ref, sign));
+    await assertSucceeds(updateDoc(ref, { videosSeenAt: serverTimestamp(), updatedAt: serverTimestamp() })); // keeps the signature
+    await assertFails(updateDoc(ref, { status: 'scoring', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { status: 'scoring', paperSignedAt: null, paperSignedBy: '', updatedAt: serverTimestamp() }));
+  });
+
   test('staff read and query inquiries; outsiders and the athlete’s phone cannot', async () => {
     await assertSucceeds(setDoc(doc(staffDb(), m(M1, `inquiries/${N}`)), inquiry()));
     await assertSucceeds(getDocs(query(collection(staffDb(), m(M1, 'inquiries')), orderBy('updatedAt'))));
