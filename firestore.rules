@@ -153,7 +153,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['number', 'discipline', 'status', 'athlete', 'club', 'sessionId', 'sessionTitle', 'event', 'squad',
           'categories', 'byHand', 'checkedInAt', 'checkedInBy', 'judgeDoneAt', 'judgeDoneBy', 'outcome', 'oldScore', 'newScore',
-          'closedAt', 'closedBy', 'videosSeenAt', 'email', 'resultNote', 'emailTo', 'emailRequestedAt', 'emailStatus', 'emailStatusFor',
+          'closedAt', 'closedBy', 'paperSignedAt', 'paperSignedBy', 'videosSeenAt', 'email', 'resultNote', 'emailTo', 'emailRequestedAt', 'emailStatus', 'emailStatusFor',
           'emailError', 'updatedAt'])
         && d.number == number
         && d.discipline == get(formPath(meetId, number)).data.discipline
@@ -168,11 +168,19 @@ service cloud.firestore {
         && d.outcome in ['', 'changed', 'nochange']
         && str(d.oldScore, 20) && str(d.newScore, 20)
         && timeOrNull(d.closedAt) && str(d.closedBy, 120)
+        && paperCheckOk() && str(d.get('paperSignedBy', ''), 120)
         && timeOrNull(d.videosSeenAt)
         && str(d.get('email', ''), 254) && str(d.get('resultNote', ''), 2000) && str(d.get('emailTo', ''), 254)
         && (d.get('emailRequestedAt', null) == null || d.emailRequestedAt == request.time
             || (resource != null && d.emailRequestedAt == resource.data.get('emailRequestedAt', null)))
         && d.updatedAt == request.time;
+    }
+
+    // The end-of-session paper check: only a handled (done) inquiry's paper is signed, at the request time; later edits keep it.
+    function paperCheckOk() {
+      let at = request.resource.data.get('paperSignedAt', null);
+      return at == null || (request.resource.data.status == 'done'
+        && (at == request.time || (resource != null && at == resource.data.get('paperSignedAt', null))));
     }
 
     // The result email (scorecards functions/emailInquiryResult): staff ask for it by setting emailRequestedAt to the
